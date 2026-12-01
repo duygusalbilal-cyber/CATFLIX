@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" role="img" aria-label="CATFLIX">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff3b4a"/>
+      <stop offset="1" stop-color="#b3061a"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4,6) scale(.21)">
+    <path d="M104 214 L138 78 L226 158 Q256 150 286 158 L374 78 L408 214 Q432 272 412 330 Q376 432 256 440 Q136 432 100 330 Q80 272 104 214 Z" fill="url(#lg)"/>
+    <path d="M220 246 L220 366 L322 306 Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+  </g>
+  <text x="120" y="92" font-family="'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif" font-size="100" letter-spacing="4" fill="url(#lg)">CATFLIX</text>
+</svg>
