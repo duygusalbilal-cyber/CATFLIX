@@ -213,7 +213,7 @@ async function refreshNotifs() {
   setCount(fresh.length);
   if ('Notification' in window && Notification.permission === 'granted') {
     const shown = new Set(JSON.parse(localStorage.getItem('catflix.shownNotifs') || '[]'));
-    fresh.filter((n) => !shown.has(n.id)).slice(0, 3).forEach((n) => { try { new Notification(n.title, { body: n.text, icon: 'assets/icon-192.png', tag: n.id }); } catch {} shown.add(n.id); });
+    fresh.filter((n) => !shown.has(n.id)).slice(0, 3).forEach((n) => { try { new Notification(n.title, { body: n.text, icon: 'assets/icon.png', tag: n.id }); } catch {} shown.add(n.id); });
     localStorage.setItem('catflix.shownNotifs', JSON.stringify([...shown].slice(-300)));
   }
 }
