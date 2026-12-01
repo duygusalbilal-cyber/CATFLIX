@@ -39,7 +39,7 @@ export function openPlayer(opts) {
       <div class="p-top">
         <button class="pc icon-btn" data-close aria-label="Geri">${icon('back')}</button>
         <div class="p-title"><b>${esc(title)}</b><small>${live ? '<span class="live-badge"><span class="live-dot"></span> CANLI</span> ' : ''}${esc(subtitle)}</small></div>
-        <span class="brand-word desk-only" style="font-size:26px">CATFLIX</span>
+        <span class="brand-word desk-only" style="font-size:20px"><b>CAT</b><i>FLIX</i></span>
       </div>
       <div class="p-center">
         ${live ? '' : `<button data-rw aria-label="10 sn geri">${icon('back10')}</button>`}

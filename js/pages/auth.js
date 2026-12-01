@@ -12,7 +12,7 @@ export async function render(view, { mode }, query) {
     reset: ['Şifre Sıfırlama', local ? 'Bu cihazdaki hesabının şifresini yenile.' : 'E-posta adresine şifre sıfırlama bağlantısı gönderelim.'],
   }[mode];
   view.innerHTML = `<div class="auth-wrap"><form class="auth-card" novalidate>
-    <a class="logo" href="#/" style="margin-bottom:22px"><img src="assets/icon.svg" alt="" width="34" height="34"><span class="brand-word" style="font-size:34px">CATFLIX</span></a>
+    <a class="logo" href="#/" style="margin-bottom:22px"><img src="assets/logo-mark.png" alt="" width="34" height="34"><span class="brand-word" style="font-size:26px"><b>CAT</b><i>FLIX</i></span></a>
     <h1>${T[0]}</h1><p class="sub">${T[1]}</p>
     ${banner}
     ${mode === 'register' ? '<div class="field"><label for="f-name">Kullanıcı adı</label><input class="input" id="f-name" name="name" autocomplete="nickname" required maxlength="30"></div>' : ''}

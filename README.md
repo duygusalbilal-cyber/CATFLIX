@@ -63,8 +63,8 @@ Kullanıcılar ayrıca **Hesabım → Kendi videonu oynat** ile cihazlarındaki 
 ## Klasör yapısı
 ```
 index.html              Ana giriş dosyası
-manifest.webmanifest    PWA tanımı
-assets/                 Logo, favicon, uygulama ikonları
+manifest.json           PWA / uygulama tanımı
+assets/                 icon.png (ana logo), logo-mark.png, favicon ve uygulama ikonları
 css/main.css            Tasarım sistemi (masaüstü + ayrı mobil düzen)
 js/app.js               Yönlendirme, üst/alt menü, bildirimler
 js/firebase-config.js   Firebase web yapılandırması (boş şablon)

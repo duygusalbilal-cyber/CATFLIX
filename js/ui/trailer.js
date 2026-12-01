@@ -13,7 +13,7 @@ export function openTrailer(videos, title, startKey) {
   let cur = videos.find((v) => v.key === startKey) || videos[0];
   const box = html(`<div class="trailer-modal">
     <div class="trailer-head">
-      <h3><span class="brand-word">CATFLIX</span> <span data-t></span></h3>
+      <h3><span class="brand-word"><b>CAT</b><i>FLIX</i></span> <span data-t></span></h3>
       <button class="modal-close" style="position:static" aria-label="Kapat">${icon('close')}</button>
     </div>
     <div class="trailer-frame"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Fragman"></iframe></div>

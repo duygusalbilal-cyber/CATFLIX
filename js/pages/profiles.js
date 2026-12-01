@@ -6,7 +6,7 @@ export async function render(view, { manage }) {
   if (!store.user) { location.hash = '#/giris'; return; }
   const draw = () => {
     view.innerHTML = `<div class="profiles-screen"><div>
-      <a class="logo" href="#/" style="justify-content:center;margin-bottom:40px"><img src="assets/icon.svg" alt="" width="40" height="40"><span class="brand-word" style="font-size:40px">CATFLIX</span></a>
+      <a class="logo" href="#/" style="justify-content:center;margin-bottom:40px"><img src="assets/logo-mark.png" alt="" width="48" height="48"><span class="brand-word" style="font-size:30px"><b>CAT</b><i>FLIX</i></span></a>
       <h1>${manage ? 'Profilleri Yönet' : 'Kim izliyor?'}</h1>
       <div class="profile-list">
         ${store.profiles.map((p) => `<div class="profile-tile" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}">

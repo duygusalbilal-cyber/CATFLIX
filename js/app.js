@@ -106,7 +106,7 @@ function renderChrome() {
   const kids = p?.kids;
   const nav = kids ? NAV.filter(([h]) => ['#/', '#/filmler', '#/diziler', '#/listem'].includes(h)) : NAV;
   topbar.innerHTML = `
-    <a class="logo" href="#/" aria-label="CATFLIX ana sayfa"><img src="assets/icon.svg" alt=""><span class="brand-word">CATFLIX</span></a>
+    <a class="logo" href="#/" aria-label="CATFLIX ana sayfa"><img src="assets/logo-mark.png" alt=""><span class="brand-word"><b>CAT</b><i>FLIX</i></span></a>
     <nav class="nav-links" aria-label="Ana menü">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
     <div class="topbar-right">
       <a class="icon-btn desk-only" href="#/ara" aria-label="Ara">${icon('search')}</a>
@@ -117,7 +117,7 @@ function renderChrome() {
   tabbar.innerHTML = (kids ? TABS.filter(([h]) => !['#/vizyon', '#/canli-tv'].includes(h)) : TABS).map(([h, t, ic]) => `<a href="${h}">${icon(ic)}<span>${t}</span></a>`).join('');
   tabbar.style.gridTemplateColumns = `repeat(${tabbar.children.length}, 1fr)`;
   footer.innerHTML = `<div class="footer-grid">
-      <div><span class="brand-word">CATFLIX</span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>
+      <div><span class="brand-word"><b>CAT</b><i>FLIX</i></span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>
       <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/diziler">Diziler</a><a href="#/turk">Türk Yapımları</a><a href="#/vizyon">Vizyon Takvimi</a><a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
     </div>
     <div class="attrib"><img class="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" onerror="this.remove()"><span>Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. Yayın platformu bilgileri JustWatch tarafından sağlanır.</span></div>
