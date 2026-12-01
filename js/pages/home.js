@@ -5,6 +5,7 @@ import { ROWS, HOME_ORDER, KIDS_ORDER, loadRow } from '../core/rows.js';
 import { esc, icon, html, year, isMobile } from '../core/utils.js';
 import { rowEl, rowFromKey, bindCards, titleHref, requireLogin, isKids, remember } from '../ui/components.js';
 import { openTrailer } from '../ui/trailer.js';
+import { appendFreeRows } from './free.js';
 
 export function catalogItems() {
   return Object.values(store.catalog).filter((e) => !e.hidden).map((e) => ({
@@ -91,6 +92,10 @@ export async function render(view) {
 
   const cat = catalogItems().filter((x) => !kids || x.kidsSafe);
   if (cat.length) add(rowEl({ title: 'CATFLIX\'te İzlenebilir', items: cat.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), tag: 'YENİ' }));
+
+  // Ücretsiz ve yasal izlenebilen içerikler (resmî kanallar) — en üstte
+  const freeBox = html('<div></div>'); add(freeBox);
+  appendFreeRows(freeBox, { kidsOnly: kids });
 
   if (kids) {
     KIDS_ORDER.forEach((k) => add(rowFromKey(k)));

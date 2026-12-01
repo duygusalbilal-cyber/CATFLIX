@@ -35,9 +35,11 @@ const routes = [
   [/^\/hesap$/, 'account'],
   [/^\/admin(?:\/(\w+))?$/, 'admin', (m) => ({ tab: m[1] || 'dashboard' })],
   [/^\/kurulum$/, 'setup'],
+  [/^\/ucretsiz(?:\/([\w-]+))?$/, 'free', (m) => ({ cat: m[1] })],
+  [/^\/yt\/([\w-]+)\/([\w-]+)$/, 'ytwatch', (m) => ({ col: m[1], vid: m[2] })],
 ];
 const NEEDS_KEY = new Set(['home', 'browse', 'turkish', 'upcoming', 'search', 'person']);
-const NO_CHROME = new Set(['profiles', 'watch']);
+const NO_CHROME = new Set(['profiles', 'watch', 'ytwatch']);
 
 let cleanup = null;
 let navToken = 0;
@@ -66,7 +68,8 @@ async function router() {
   footer.classList.toggle('hidden', !chrome || page === 'auth');
   updateNav(path);
   if (page === 'setup' && !store.user?.isAdmin) page = 'notfound';
-  if (NEEDS_KEY.has(page) && !hasKey()) page = store.user?.isAdmin ? 'setup' : 'unavailable';
+  if (page === 'home' && !hasKey()) page = 'free';
+  if (NEEDS_KEY.has(page) && !hasKey()) page = store.user?.isAdmin ? 'setup' : 'free';
   view.innerHTML = '';
   view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
   if (!query.keepScroll) window.scrollTo(0, 0);
@@ -86,6 +89,7 @@ async function router() {
 // ---------- Üst menü ----------
 const NAV = [
   ['#/', 'Ana Sayfa', /^\/?$/],
+  ['#/ucretsiz', 'Ücretsiz İzle', /^\/ucretsiz/],
   ['#/filmler', 'Filmler', /^\/filmler/],
   ['#/diziler', 'Diziler', /^\/diziler/],
   ['#/turk', 'Türk Yapımları', /^\/turk/],
@@ -95,8 +99,8 @@ const NAV = [
 ];
 const TABS = [
   ['#/', 'Ana Sayfa', 'home', /^\/?$/],
+  ['#/ucretsiz', 'İzle', 'play', /^\/ucretsiz|^\/yt/],
   ['#/ara', 'Ara', 'search', /^\/ara/],
-  ['#/vizyon', 'Vizyon', 'calendar', /^\/vizyon/],
   ['#/canli-tv', 'Canlı TV', 'live', /^\/canli-tv/],
   ['#/listem', 'Listem', 'bookmark', /^\/listem/],
 ];
@@ -104,17 +108,19 @@ const TABS = [
 function renderChrome() {
   const p = store.profile;
   const kids = p?.kids;
-  const nav = kids ? NAV.filter(([h]) => ['#/', '#/filmler', '#/diziler', '#/listem'].includes(h)) : NAV;
+  const keyless = !hasKey();
+  let nav = kids ? NAV.filter(([h]) => ['#/', '#/ucretsiz', '#/filmler', '#/diziler', '#/listem'].includes(h)) : NAV;
+  if (keyless) nav = nav.filter(([h]) => ['#/', '#/ucretsiz', '#/canli-tv', '#/listem'].includes(h)).filter(([h]) => h !== '#/ucretsiz');
   topbar.innerHTML = `
     <a class="logo" href="#/" aria-label="CATFLIX ana sayfa"><img src="assets/logo-mark.png" alt=""><span class="brand-word"><b>CAT</b><i>FLIX</i></span></a>
     <nav class="nav-links" aria-label="Ana menü">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
     <div class="topbar-right">
-      <a class="icon-btn desk-only" href="#/ara" aria-label="Ara">${icon('search')}</a>
+      ${keyless ? '' : `<a class="icon-btn desk-only" href="#/ara" aria-label="Ara">${icon('search')}</a>`}
       ${store.user ? `<div style="position:relative"><button class="icon-btn" data-bell aria-label="Bildirimler">${icon('bell')}<span class="badge-dot hidden" data-count></span></button></div>` : ''}
       ${store.user && p ? `<div style="position:relative"><button class="profile-btn" data-prof aria-label="Profil menüsü"><img class="avatar" src="${esc(avatarSrc(p.avatar))}" alt=""><span class="desk-only">${icon('chevD').replace('<svg', '<svg style="width:16px;height:16px"')}</span></button></div>`
         : store.user ? '' : `<a class="btn btn-red btn-sm" href="#/giris">Giriş Yap</a>`}
     </div>`;
-  tabbar.innerHTML = (kids ? TABS.filter(([h]) => !['#/vizyon', '#/canli-tv'].includes(h)) : TABS).map(([h, t, ic]) => `<a href="${h}">${icon(ic)}<span>${t}</span></a>`).join('');
+  tabbar.innerHTML = (kids ? TABS.filter(([h]) => !['#/vizyon', '#/canli-tv'].includes(h)) : TABS).filter(([h]) => !(keyless && ['#/ara', '#/ucretsiz'].includes(h))).map(([h, t, ic]) => `<a href="${h}">${icon(ic)}<span>${t}</span></a>`).join('');
   tabbar.style.gridTemplateColumns = `repeat(${tabbar.children.length}, 1fr)`;
   footer.innerHTML = `<div class="footer-grid">
       <div><span class="brand-word"><b>CAT</b><i>FLIX</i></span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>

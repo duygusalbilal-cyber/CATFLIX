@@ -767,3 +767,28 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; dis
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Ücretsiz içerik / YouTube oynatıcı ---------- */
+.free-hero { height: min(78vh, 720px); }
+.free-hero .hero-bg { filter: saturate(1.1) contrast(1.05); }
+.free-hero + .chips-scroll { position: relative; z-index: 4; margin-top: -8vh !important; }
+.yt-player { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.yt-top { order: -1; display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--safe-t)) 18px 10px; background: linear-gradient(180deg, #000, rgba(0,0,0,.85)); border-bottom: 1px solid rgba(255,42,31,.25); box-shadow: 0 6px 24px rgba(225,6,0,.12); }
+.yt-top .p-title { flex: 1; min-width: 0; }
+.yt-top .p-title b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yt-top .p-title small { color: var(--text-3); font-size: 13px; }
+.yt-top .icon-btn svg { width: 24px; height: 24px; }
+.yt-frame { flex: 1; position: relative; background: #000; }
+.yt-frame iframe, .yt-frame > div { position: absolute; inset: 0; width: 100% !important; height: 100% !important; border: 0; }
+.yt-menu { top: calc(66px + var(--safe-t)); bottom: auto; max-height: calc(100vh - 90px); }
+.yt-item { display: grid !important; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; }
+.yt-item img { width: 112px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: var(--surface); }
+.yt-item span { font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.yt-item.on::after { content: none !important; }
+.yt-item.on { background: rgba(225,6,0,.15) !important; }
+@media (max-width: 899px) {
+  .free-hero { height: auto; }
+  .free-hero + .chips-scroll { margin-top: 10px !important; }
+  .yt-top { padding: calc(6px + var(--safe-t)) 8px 6px; gap: 4px; }
+  .yt-top .p-title b { font-size: 15px; }
+}

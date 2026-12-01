@@ -13,6 +13,7 @@ CATFLIX; filmler, diziler, Türk yapımları, vizyon takvimi ve canlı TV (M3U) 
 - [Lisans ve atıflar](#lisans-ve-atıflar)
 
 ## Özellikler
+- **Ücretsiz İzle (API gerektirmez):** Yeşilçam Komedileri, Yeşilçam Klasikleri, Dram, Komedi Dizileri, Türk Dizileri, Nostalji Dizileri, Çizgi Filmler, Okul Öncesi ve Belgeseller. İçerikler hak sahiplerinin **resmî** YouTube kanallarından (Arzu Film, Erler Film, Feza Film, TRT 1, TRT Nostalji, TRT Çocuk, TRT Belgesel, Rafadan Tayfa, Niloya, Pepee, Avrupa Yakası, Bir Demet Tiyatro) YouTube'un resmî oynatıcısıyla CATFLIX içinde oynatılır; kaldığın yerden devam, sıradaki video, liste paneli. Yeni kanallar Yönetim Paneli → Ücretsiz Kanallar'dan eklenir. Liste `js/data/free-catalog.js` dosyasındadır.
 - **Marka kimliği:** Özgün kedi + oynat simgeli logo, favicon, PWA uygulama ikonları (ana ekrana eklenebilir).
 - **Ana sayfa:** Sinematik otomatik geçişli banner (TMDB başlık logolarıyla), 29 kategori satırı, İzlemeye Devam Et, Sana Özel, İzlediğin İçin, Bu Hafta Trend, Popüler Olanlar, Senin İçin Seçtiklerimiz, Haftanın Filmi, Günün Önerisi. Satırlar ekrana yaklaştıkça yüklenir.
 - **Türk Yapımları:** Türk Sineması, Yeşilçam, Yeni Türk Filmleri, Türk Komedi/Aksiyon/Dram/Korku, Türk Dizileri, Popüler Yerli Diziler, Eski Türk Dizileri.

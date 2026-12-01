@@ -206,7 +206,7 @@ const firebaseBackend = {
 };
 
 // ---------------- Genel mağaza ----------------
-const snap = (it) => ({ key: it.key, id: it.id, type: it.type, title: it.title, poster: it.poster || null, backdrop: it.backdrop || null, date: it.date || '', vote: it.vote || 0, genres: (it.genres || []).slice(0, 4), custom: !!it.custom });
+const snap = (it) => ({ key: it.key, id: it.id, type: it.type, title: it.title, poster: it.poster || null, backdrop: it.backdrop || null, date: it.date || '', vote: it.vote || 0, genres: (it.genres || []).slice(0, 4), custom: !!it.custom, ...(it.col ? { col: it.col } : {}), ...(it.kind ? { kind: it.kind } : {}) });
 
 export const store = {
   mode: 'local',
