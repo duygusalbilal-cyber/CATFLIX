@@ -28,6 +28,8 @@ CATFLIX; filmler, diziler, Türk yapımları, vizyon takvimi ve canlı TV (M3U) 
 
 ## Kurulum
 1. Depoyu GitHub Pages ile yayınlayın: **Settings → Pages → Branch: `main` / root**.
+
+> Gömülü anahtarlar `js/keys.js` dosyasında kodlanmış biçimde durur; doluysa ziyaretçiler kurulum ekranını hiç görmez. Kurulum sayfası yalnızca yöneticilere açıktır.
 2. Siteyi açın, **Kurulum** sayfasına yönlendirileceksiniz.
 3. [themoviedb.org](https://www.themoviedb.org/signup) üzerinden ücretsiz hesap açın, **Ayarlar → API** bölümünden anahtar alın ve Kurulum sayfasına yapıştırın.
 4. (İsteğe bağlı) Gerçek IMDb puanları için [OMDb](https://www.omdbapi.com/apikey.aspx) anahtarı girin. Girilmezse puanlar "TMDB" etiketiyle gösterilir.

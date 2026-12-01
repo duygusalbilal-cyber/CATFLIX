@@ -5,7 +5,7 @@ import { esc, icon, toast } from '../core/utils.js';
 export async function render(view, { mode }, query) {
   if (store.user && mode !== 'reset') { location.hash = query.r ? decodeURIComponent(query.r) : '#/profiller'; return; }
   const local = store.mode === 'local';
-  const banner = local ? `<div class="mode-banner">${icon('warn')}<div><b>Yerel mod:</b> Firebase henüz bağlanmadı. Hesabın ve listelerin yalnızca bu tarayıcıda saklanır. Bulut hesapları için <a class="link" href="#/kurulum">Kurulum</a> sayfasından Firebase'i bağlayın.${local && !Object.keys(JSON.parse(localStorage.getItem('catflix.local.users') || '{}')).length ? '<br>İlk oluşturulan hesap bu cihazda yönetici olur.' : ''}</div></div>` : '';
+  const banner = '' && local ? `<div class="mode-banner">${icon('warn')}<div><b>Yerel mod:</b> Firebase henüz bağlanmadı. Hesabın ve listelerin yalnızca bu tarayıcıda saklanır. Bulut hesapları için <a class="link" href="#/kurulum">Kurulum</a> sayfasından Firebase'i bağlayın.${local && !Object.keys(JSON.parse(localStorage.getItem('catflix.local.users') || '{}')).length ? '<br>İlk oluşturulan hesap bu cihazda yönetici olur.' : ''}</div></div>` : '';
   const T = {
     login: ['Giriş Yap', 'Kaldığın yerden izlemeye devam et.'],
     register: ['Hesap Oluştur', 'CATFLIX\'e katıl, listeni ve profillerini oluştur.'],

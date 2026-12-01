@@ -16,7 +16,7 @@ export async function render(view, params) {
     if (!entry) return notAvailable(view, 'İçerik bulunamadı');
     item = { ...entry };
   } else {
-    if (!hasKey()) { location.hash = '#/kurulum'; return; }
+    if (!hasKey()) { location.hash = '#/'; return; }
     d = await details(type, id);
     item = norm(d, type);
   }

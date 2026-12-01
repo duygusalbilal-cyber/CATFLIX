@@ -20,7 +20,7 @@ export async function render(view, { type, id }, query) {
     if (!entry) { view.innerHTML = `<div class="page">${emptyState('film', 'İçerik bulunamadı', 'Bu içerik kaldırılmış olabilir.')}</div>`; return; }
     item = { ...entry, key: entry.key, type: 'custom' };
   } else {
-    if (!hasKey()) { location.hash = '#/kurulum'; return; }
+    if (!hasKey()) { location.hash = '#/'; return; }
     d = await details(type, id);
     item = norm(d, type);
     entry = store.catalogEntry(item.key);

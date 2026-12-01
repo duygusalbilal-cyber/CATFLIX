@@ -7,7 +7,7 @@ export async function render(view) {
   const u = store.user, p = store.profile;
   view.innerHTML = `<div class="page"><div class="setup" style="max-width:860px">
     <h1 class="page-title">Hesabım</h1>
-    <p class="page-sub">${store.mode === 'firebase' ? 'Bulut hesabı — verilerin tüm cihazlarında senkronize.' : 'Yerel mod — verilerin yalnızca bu tarayıcıda saklanıyor.'}</p>
+    <p class="page-sub">Üyelik bilgilerin ve profillerin</p>
     <div class="info-card"><h3>${icon('user')} Üyelik</h3><dl class="kv">
       <dt>Kullanıcı adı</dt><dd>${esc(u.displayName)}</dd>
       <dt>E-posta</dt><dd>${esc(u.email)} ${store.mode === 'firebase' ? (u.emailVerified ? '<span class="pill green">Doğrulandı</span>' : '<span class="pill gold">Doğrulanmadı</span>') : ''}</dd>

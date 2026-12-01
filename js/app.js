@@ -65,7 +65,8 @@ async function router() {
   tabbar.classList.toggle('hidden', !chrome);
   footer.classList.toggle('hidden', !chrome || page === 'auth');
   updateNav(path);
-  if (NEEDS_KEY.has(page) && !hasKey()) page = 'setup';
+  if (page === 'setup' && !store.user?.isAdmin) page = 'notfound';
+  if (NEEDS_KEY.has(page) && !hasKey()) page = store.user?.isAdmin ? 'setup' : 'unavailable';
   view.innerHTML = '';
   view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
   if (!query.keepScroll) window.scrollTo(0, 0);
@@ -76,8 +77,8 @@ async function router() {
   } catch (e) {
     console.error(e);
     if (token !== navToken) return;
-    view.innerHTML = `<div class="page"><div class="empty">${icon('warn')}<h3>Sayfa yüklenemedi</h3><p>${esc(e.message === 'BAD_KEY' ? 'TMDB API anahtarı geçersiz. Kurulum sayfasından güncelleyin.' : e.message || 'Beklenmeyen bir hata oluştu.')}</p>
-      <div class="filters" style="justify-content:center;margin-top:14px"><a class="btn btn-outline btn-sm" href="#/">Ana sayfa</a>${e.message === 'BAD_KEY' ? '<a class="btn btn-red btn-sm" href="#/kurulum">Kurulum</a>' : ''}</div></div></div>`;
+    view.innerHTML = `<div class="page"><div class="empty">${icon('warn')}<h3>Sayfa yüklenemedi</h3><p>${esc(e.message === 'BAD_KEY' || e.message === 'NO_KEY' ? 'İçerikler şu anda yüklenemiyor. Lütfen biraz sonra tekrar deneyin.' : e.message || 'Beklenmeyen bir hata oluştu.')}</p>
+      <div class="filters" style="justify-content:center;margin-top:14px"><a class="btn btn-outline btn-sm" href="#/">Ana sayfa</a>${e.message === 'BAD_KEY' && store.user?.isAdmin ? '<a class="btn btn-red btn-sm" href="#/kurulum">Kurulum</a>' : ''}</div></div></div>`;
   }
   view.focus({ preventScroll: true });
 }
@@ -117,10 +118,10 @@ function renderChrome() {
   tabbar.style.gridTemplateColumns = `repeat(${tabbar.children.length}, 1fr)`;
   footer.innerHTML = `<div class="footer-grid">
       <div><span class="brand-word">CATFLIX</span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>
-      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/diziler">Diziler</a><a href="#/turk">Türk Yapımları</a><a href="#/vizyon">Vizyon Takvimi</a><a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a><a href="#/kurulum">Kurulum ve Ayarlar</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a>' : ''}</div>
+      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/diziler">Diziler</a><a href="#/turk">Türk Yapımları</a><a href="#/vizyon">Vizyon Takvimi</a><a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
     </div>
     <div class="attrib"><img class="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" onerror="this.remove()"><span>Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. Yayın platformu bilgileri JustWatch tarafından sağlanır.</span></div>
-    <p style="margin-top:12px">© ${new Date().getFullYear()} CATFLIX · ${store.mode === 'firebase' ? 'Bulut hesabı (Firebase)' : 'Yerel mod — veriler bu cihazda saklanır'}</p>`;
+    <p style="margin-top:12px">© ${new Date().getFullYear()} CATFLIX · Tüm hakları saklıdır</p>`;
   bindChrome();
   updateNav((location.hash.slice(1) || '/').split('?')[0]);
   refreshNotifs();
@@ -153,8 +154,7 @@ function bindChrome() {
       <hr>
       <a href="#/listem">${icon('bookmark')} Listem</a>
       <a href="#/hesap">${icon('user')} Hesabım</a>
-      <a href="#/kurulum">${icon('gear')} Ayarlar</a>
-      ${store.user?.isAdmin ? `<a href="#/admin">${icon('shield')} Yönetim Paneli</a>` : ''}
+      ${store.user?.isAdmin ? `<a href="#/admin">${icon('shield')} Yönetim Paneli</a><a href="#/kurulum">${icon('gear')} Kurulum</a>` : ''}
       <hr>
       <button data-logout>${icon('logout')} Çıkış Yap</button>`);
     if (!dd) return;
