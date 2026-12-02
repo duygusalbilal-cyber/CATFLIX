@@ -196,15 +196,15 @@ def build_live():
 def build_epg(channels, tvg_urls):
     ids = {c['id'] for c in channels}
     ids |= {c['id'] + '@SD' for c in channels} | {c['id'] + '@HD' for c in channels}
-    data = None
-    for u in tvg_urls + [EPG_FALLBACK]:
+    parts = []
+    for u in dict.fromkeys(tvg_urls + [EPG_FALLBACK]):  # tüm kaynaklar birleştirilir
         try:
             b = fetch(u, binary=True, timeout=120)
-            data = gzip.decompress(b).decode('utf-8', 'replace') if b[:2] == b'\x1f\x8b' else b.decode('utf-8', 'replace')
-            REPORT['sources']['epg'] = u
-            break
+            parts.append(gzip.decompress(b).decode('utf-8', 'replace') if b[:2] == b'\x1f\x8b' else b.decode('utf-8', 'replace'))
         except Exception as e:
             warn(f'EPG alınamadı ({u}): {e}')
+    REPORT['sources']['epg'] = len(parts)
+    data = '\n'.join(parts)
     if not data:
         write('epg.json', {'generated': now_iso(), 'ch': {}})
         return
@@ -227,8 +227,14 @@ def build_epg(channels, tvg_urls):
         c = re.search(r'<category[^>]*>(.*?)</category>', body, re.S)
         d = re.search(r'<desc[^>]*>(.*?)</desc>', body, re.S)
         out.setdefault(cid, []).append([int(st.timestamp()), int(sp.timestamp()), unesc(t.group(1)) if t else '', unesc(c.group(1)) if c else '', unesc(d.group(1))[:220] if d else ''])
-    for v in out.values():
+    for k, v in out.items():
         v.sort()
+        uniq = []
+        for p in v:  # aynı saatteki yinelenen programları ele
+            if not uniq or p[0] >= uniq[-1][1] or p[0] != uniq[-1][0]:
+                if not uniq or p[0] != uniq[-1][0]:
+                    uniq.append(p)
+        out[k] = uniq
     REPORT['sources']['epg_channels'] = len(out)
     write('epg.json', {'generated': now_iso(), 'ch': out})
 
