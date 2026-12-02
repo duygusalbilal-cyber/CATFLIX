@@ -244,7 +244,11 @@ const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries)
 export function lazy(root) {
   $$('img[data-src]', root).forEach((img) => {
     img.addEventListener('load', () => img.classList.add('loaded'), { once: true });
-    img.addEventListener('error', () => { img.classList.add('err'); img.closest('.poster-wrap')?.classList.add('broken'); }, { once: true });
+    img.addEventListener('error', () => {
+      const w = img.closest('.poster-wrap');
+      if (w && !w.querySelector('.noimg')) { const d = document.createElement('div'); d.className = 'noimg'; const sp = document.createElement('span'); sp.textContent = img.alt || ''; d.appendChild(sp); w.prepend(d); }
+      img.remove();
+    }, { once: true });
     if (io) io.observe(img); else { img.src = img.dataset.src; }
   });
 }

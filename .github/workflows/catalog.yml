@@ -1,0 +1,43 @@
+name: CATFLIX katalog güncelleme
+
+# Canlı TV (M3U) sağlık durumu, yayın akışı, kamu malı film kataloğu ve resmî
+# YouTube kanallarının listesi sunucu tarafında derlenip data/ klasörüne yazılır.
+on:
+  schedule:
+    - cron: '23 */6 * * *'   # 6 saatte bir
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/**', '.github/workflows/catalog.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catflix-catalog
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: yt-dlp kur
+        run: pip install --upgrade yt-dlp
+      - name: Kataloğu derle
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: python tools/build_catalog.py
+      - name: Değişiklikleri kaydet
+        run: |
+          git config user.name "catflix-katalog"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Katalog güncellendi"
+          git pull --rebase -X ours origin main || true
+          git push

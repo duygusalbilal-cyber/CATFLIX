@@ -1,9 +1,5 @@
-// Ziyaretçiye gösterilen sade bakım ekranı (kurulum detayları gizli)
+// TMDB keşif bölümleri (anahtar tanımlı değilken)
+import { emptyState } from '../ui/components.js';
 export function render(view) {
-  view.innerHTML = `<div class="profiles-screen"><div>
-    <div class="logo" style="justify-content:center;flex-direction:column;gap:14px;margin-bottom:26px"><img src="assets/icon-512.png" alt="" style="border-radius:26px" width="96" height="96"><span class="brand-word" style="font-size:40px"><b>CAT</b><i>FLIX</i></span></div>
-    <p style="color:var(--text-2);font-size:18px;margin:0 0 6px">Sinemanın ve Dizilerin Yeni Adresi</p>
-    <p style="color:var(--text-3);margin:0 0 26px">İçerikler şu anda hazırlanıyor. Lütfen biraz sonra tekrar deneyin.</p>
-    <button class="btn btn-red" onclick="location.reload()">Yenile</button>
-  </div></div>`;
+  view.innerHTML = `<div class="page" style="padding-top:110px">${emptyState('film', 'Bu bölüm şu anda kapalı', 'Keşfet ve vizyon takvimi bilgi servisine bağlı. İzlenebilir tüm içerikler Filmler, Diziler, Türk Yapımları ve Canlı TV bölümlerinde.', '<div class="filters" style="justify-content:center;margin-top:14px"><a class="btn btn-red btn-sm" href="#/filmler">Filmler</a><a class="btn btn-outline btn-sm" href="#/ucretsiz">Türk Yapımları</a><a class="btn btn-outline btn-sm" href="#/canli-tv">Canlı TV</a></div>')}</div>`;
 }

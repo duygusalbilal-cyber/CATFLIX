@@ -1,44 +1,27 @@
-// Ücretsiz içerik izleme sayfası (#/yt/:koleksiyon/:video)
+// Resmî YouTube kanallarından içerik izleme (#/yt/:koleksiyon/:video)
 import { store } from '../core/store.js';
-import { collectionById, collectionItems, videoTitle, cleanTitle, thumb } from '../core/yt.js';
-import { listIdFor, excludeRe } from '../data/free-catalog.js';
+import { library, markBad } from '../core/library.js';
 import { openYouTube } from '../player/ytplayer.js';
 import { emptyState } from '../ui/components.js';
 
 export async function render(view, { col: colId, vid }) {
-  const col = collectionById(colId);
-  if (!col) { view.innerHTML = `<div class="page" style="padding-top:100px">${emptyState('film', 'İçerik bulunamadı', 'Bu koleksiyon kaldırılmış olabilir.')}</div>`; return; }
+  const lib = await library();
+  const col = lib.youtube[colId];
+  if (!col || !col.items.length) { view.innerHTML = `<div class="page" style="padding-top:110px">${emptyState('film', 'İçerik bulunamadı', 'Bu koleksiyon güncelleniyor ya da kaldırılmış olabilir.', '<a class="btn btn-outline btn-sm" href="#/ucretsiz" style="margin-top:12px">Türk Yapımları</a>')}</div>`; return; }
   view.innerHTML = '<div style="height:100vh;background:#000"></div>';
-  const listMode = vid === 'liste';
-  let queue = [];
-  if (!listMode) {
-    const items = await collectionItems(col, 200).catch(() => []);
-    queue = items.map((x) => ({ id: x.id, title: x.title !== col.name ? x.title : '' }));
-    if (!queue.some((q) => q.id === vid)) queue.unshift({ id: vid, title: '' });
-    // eksik başlıkları arka planda doldur
-    const bad = (t) => t === null || (t && ((col.include && !col.include.test(t)) || excludeRe(col).test(t)));
-    (async () => {
-      for (const q of [...queue].slice(0, 120)) {
-        const t = await videoTitle(q.id).catch(() => '');
-        if (bad(t) && q.id !== vid) queue.splice(queue.indexOf(q), 1);
-        else if (t) q.title = cleanTitle(t, col);
-      }
-    })();
-  }
-  const remember = (id) => {
-    if (!store.profile) return;
-    const q = queue.find((x) => x.id === id);
-    store.addHistory({ key: `yt_${id}`, id, type: 'yt', col: col.id, title: q?.title || col.name, backdrop: thumb(id), poster: null, genres: [] });
-  };
-  if (!listMode) remember(vid);
-  const prog = store.getProgress(`yt_${vid}`);
+  const first = vid === 'liste' ? col.items[0].id : vid;
+  const queue = col.items.map((x) => ({ id: x.id, title: x.title }));
+  if (!queue.some((q) => q.id === first)) queue.unshift({ id: first, title: '' });
+  const remember = (id) => { if (!store.profile) return; const it = col.items.find((x) => x.id === id); if (it) store.addHistory(it); };
+  remember(first);
+  const prog = store.getProgress(`yt_${first}`);
   let leaving = false;
   const p = openYouTube({
-    id: listMode ? undefined : vid, list: listMode ? listIdFor(col) : undefined,
-    title: queue.find((q) => q.id === vid)?.title || col.name, channel: col.name, queue,
+    id: first, title: queue.find((q) => q.id === first)?.title || col.name, channel: col.name, queue,
     startAt: prog && prog.d && prog.t / prog.d < 0.95 ? prog.t : 0,
     onProgress: (t, d, id) => store.profile && store.setProgress(`yt_${id}`, { t, d }),
-    onChange: (id) => { remember(id); history.replaceState(null, '', `#/yt/${col.id}/${id}`); },
+    onChange: (id) => { remember(id); history.replaceState(null, '', `#/yt/${colId}/${id}`); },
+    onBad: (id) => markBad(`yt_${id}`),
     onClose: () => { if (!leaving) { if (history.length > 1) history.back(); else location.hash = '#/ucretsiz'; } },
   });
   return () => { leaving = true; p.close(); };

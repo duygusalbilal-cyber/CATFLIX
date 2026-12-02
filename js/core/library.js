@@ -1,0 +1,107 @@
+// CATFLIX kütüphanesi — sunucu tarafında derlenen data/*.json dosyalarını okur.
+// Hiçbir API anahtarı gerektirmez. Tüm içerikler yasal kaynaklıdır:
+//  • vod.json     Internet Archive: kamu malı / Creative Commons filmler ve diziler
+//  • media.json   Açık lisanslı belgeseller (Wikimedia Commons vb.)
+//  • youtube.json Hak sahiplerinin resmî YouTube kanalları
+//  • live.json    Yayıncıların ücretsiz yayınladığı canlı TV kanalları
+import { store } from './store.js';
+
+const cache = new Map();
+const BAD_KEY = 'catflix.badSources';
+const bad = () => { try { return new Set(JSON.parse(localStorage.getItem(BAD_KEY)) || []); } catch { return new Set(); } };
+export function markBad(key) { const b = bad(); b.add(key); localStorage.setItem(BAD_KEY, JSON.stringify([...b].slice(-500))); }
+
+export function loadData(name) {
+  if (cache.has(name)) return cache.get(name);
+  const p = fetch(`data/${name}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`${name} yüklenemedi (${r.status})`); return r.json(); });
+  cache.set(name, p);
+  p.catch(() => cache.delete(name));
+  return p;
+}
+const safe = (name) => loadData(name).catch((e) => { logError('data', e.message); return null; });
+
+export const GENRE_LABELS = {
+  aksiyon: 'Aksiyon', macera: 'Macera', komedi: 'Komedi', dram: 'Dram', korku: 'Korku', gerilim: 'Gerilim', bilimkurgu: 'Bilim Kurgu',
+  fantastik: 'Fantastik', romantik: 'Romantik', polisiye: 'Polisiye', animasyon: 'Animasyon', savas: 'Savaş', tarihi: 'Tarihî',
+  aile: 'Aile', western: 'Western', muzikal: 'Müzikal', sessiz: 'Sessiz Sinema',
+};
+
+const TMDB_IMG = 'https://image.tmdb.org/t/p/';
+const archivePoster = (id) => `https://archive.org/services/img/${encodeURIComponent(id)}`;
+
+// Wikimedia Commons video dosyası için küçük resim adresi
+function commonsThumb(url) {
+  const m = url.match(/upload\.wikimedia\.org\/wikipedia\/commons\/([0-9a-f])\/([0-9a-f]{2})\/([^?]+)/);
+  if (!m) return '';
+  const file = m[3];
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${m[1]}/${m[2]}/${file}/640px--${file}.jpg`;
+}
+
+// ---------- normalize ----------
+export function vodItem(v, series = false) {
+  const tm = v.tm || null;
+  return {
+    key: `vod_${v.id}`, id: v.id, type: 'vod', series, title: tm?.tt || v.t, original: tm?.tt && tm.tt !== v.t ? v.t : '',
+    year: v.y || '', date: v.y ? String(v.y) : '', poster: tm?.pp ? TMDB_IMG + 'w342' + tm.pp : v.p || archivePoster(v.id),
+    posterHi: tm?.pp ? TMDB_IMG + 'w780' + tm.pp : v.p || archivePoster(v.id),
+    backdrop: tm?.bp ? TMDB_IMG + 'w1280' + tm.bp : '', overview: tm?.ov || v.d || '', overviewLang: tm?.ov ? 'tr' : 'en',
+    genres: v.g || [], g: v.g || [], runtime: v.r || 0, license: v.lic || '', source: v.src || `https://archive.org/details/${v.id}`,
+    url: v.u, eps: v.eps || null, tv: !!v.tv, short: !!v.short, vote: tm?.v || 0, votes: tm?.vc || 0, cast: tm?.cast || [], director: tm?.dir || [],
+    lang: v.lang || '', rank: v._i, n: v.n || 0, kind: series ? 'dizi' : 'film',
+  };
+}
+export function mediaItem(m) {
+  return { key: `med_${m.id}`, id: m.id, type: 'media', title: m.t, poster: '', backdrop: m.p || commonsThumb(m.u), overview: m.by ? `Yapım: ${m.by}` : '',
+    runtime: m.r || 0, license: m.lic, source: m.src, url: m.u, genres: [], cat: m.c, kind: m.c === 'Documentaries' ? 'belgesel' : 'film' };
+}
+export function ytItem(colId, col, v) {
+  return { key: `yt_${v.id}`, id: v.id, type: 'yt', col: colId, title: cleanYt(v.t, col.name), backdrop: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+    poster: '', overview: col.desc, badge: col.name, kind: col.kind, runtime: v.d || 0, genres: [], views: v.v || 0, kids: !!col.kids };
+}
+export function cleanYt(s, chName = '') {
+  if (!s) return '';
+  let t = s.replace(/\s*[|\-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|tamamı|full)\b.*$/i, '')
+    .replace(/\((full hd|hd|tek parça|restorasyonlu|1080p|4k)\)/ig, '').replace(/#\S+/g, '');
+  if (chName) t = t.replace(new RegExp(`\\s*[|\\-–]\\s*${chName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '');
+  return t.replace(/\s{2,}/g, ' ').trim();
+}
+
+// ---------- kütüphane ----------
+let libP;
+export function library() {
+  libP ||= Promise.all([safe('vod'), safe('media'), safe('youtube'), safe('live')]).then(([vod, media, yt, live]) => {
+    const badSet = bad();
+    const films = (vod?.films || []).map((v, i) => vodItem({ ...v, _i: i })).filter((x) => !badSet.has(x.key));
+    const series = (vod?.series || []).map((v, i) => vodItem({ ...v, _i: i }, true)).filter((x) => !badSet.has(x.key));
+    const medias = (media?.items || []).map(mediaItem).filter((x) => !badSet.has(x.key));
+    const ytCols = yt?.collections || {};
+    const ytCats = yt?.categories || [];
+    const youtube = {};
+    for (const [id, c] of Object.entries(ytCols)) youtube[id] = { ...c, items: (c.videos || []).map((v) => ytItem(id, c, v)).filter((x) => !badSet.has(x.key)) };
+    const byKey = new Map();
+    [...films, ...series, ...medias, ...Object.values(youtube).flatMap((c) => c.items)].forEach((x) => byKey.set(x.key, x));
+    return { films, series, medias, youtube, ytCats, live: live?.channels || [], liveSources: live?.sources || [], byKey,
+      generated: { vod: vod?.generated, yt: yt?.generated, live: live?.generated }, vodSource: vod?.source };
+  });
+  return libP;
+}
+export function resetLibrary() { libP = null; cache.clear(); }
+
+// Kategoriye göre (tekrarsız) filmler
+export function byGenre(lib, genre, { primaryOnly = false } = {}) {
+  return lib.films.filter((f) => !f.short && (primaryOnly ? f.g[0] === genre : f.g.includes(genre)));
+}
+
+// Hata günlüğü (yönetim panelinde görüntülenir)
+export function logError(scope, message, extra = '') {
+  try {
+    const k = 'catflix.errlog';
+    const l = JSON.parse(localStorage.getItem(k) || '[]');
+    l.unshift({ t: Date.now(), scope, message: String(message).slice(0, 300), extra: String(extra).slice(0, 300) });
+    localStorage.setItem(k, JSON.stringify(l.slice(0, 120)));
+  } catch {}
+}
+export const errorLog = () => { try { return JSON.parse(localStorage.getItem('catflix.errlog') || '[]'); } catch { return []; } };
+
+export const isKidsItem = (x) => x.kids || x.g?.[0] === 'animasyon' || x.kind === 'cizgi';
+export const kidsFilter = (items) => (store.profile?.kids ? items.filter(isKidsItem) : items);

@@ -4,8 +4,14 @@ import { poster as posterUrl, backdrop as bdUrl, genreNames } from '../core/tmdb
 import { store } from '../core/store.js';
 import { loadRow, ROWS } from '../core/rows.js';
 import { hasStream as hasStreamFn } from '../core/catalog.js';
+import { GENRE_LABELS } from '../core/library.js';
+export const fmtDur = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60 ? (m % 60) + ' dk' : ''}`.trim() : `${m} dk`; };
 
-export const titleHref = (it) => it.type === 'yt' ? `#/yt/${it.col}/${it.id}` : it.type === 'ytlist' ? `#/yt/${it.col}/liste` : `#/${it.type === 'tv' ? 'dizi' : it.type === 'custom' ? 'icerik' : 'film'}/${it.id}`;
+export const titleHref = (it) => ({
+  yt: () => `#/yt/${it.col}/${it.id}`, ytlist: () => `#/yt/${it.col}/liste`, vod: () => `#/f/${encodeURIComponent(it.id)}`,
+  media: () => `#/oynat/media/${encodeURIComponent(it.id)}`, live: () => `#/oynat/live/${encodeURIComponent(it.id)}`,
+  custom: () => `#/icerik/${it.id}`, tv: () => `#/dizi/${it.id}`,
+}[it.type] || (() => `#/film/${it.id}`))();
 
 export function requireLogin(msg = 'Bu özelliği kullanmak için giriş yapın.') {
   if (store.user && store.profile) return true;
@@ -15,16 +21,18 @@ export function requireLogin(msg = 'Bu özelliği kullanmak için giriş yapın.
 }
 
 export function cardHTML(it, { rank, progress, wide, showInfo } = {}) {
-  const img = wide ? (bdUrl(it.backdrop, 'w780') || posterUrl(it.poster, 'w500')) : posterUrl(it.poster, 'w342');
-  const typeLbl = it.type === 'yt' || it.type === 'ytlist' ? ({ dizi: 'Dizi', cizgi: 'Çizgi Film', belgesel: 'Belgesel' }[it.kind] || 'Film') : it.type === 'tv' ? 'Dizi' : 'Film';
-  const g = genreNames(it.genres, 2).join(' · ');
+  const img = wide ? (bdUrl(it.backdrop, 'w780') || posterUrl(it.poster, 'w500')) : (posterUrl(it.poster, 'w342') || bdUrl(it.backdrop, 'w780'));
+  const typeLbl = ({ dizi: 'Dizi', cizgi: 'Çizgi Film', belgesel: 'Belgesel', film: 'Film' }[it.kind]) || (it.type === 'tv' || it.series ? 'Dizi' : 'Film');
+  const free = it.type === 'yt' || it.type === 'vod' || it.type === 'media';
+  const licBadge = it.type === 'vod' || it.type === 'media' ? (/public|kamu|cc0|mark/i.test(it.license || '') ? 'Kamu malı' : it.license ? 'Açık lisans' : '') : '';
+  const g = (it.type === 'vod' ? (it.genres || []).slice(0, 2).map((x) => GENRE_LABELS[x]).filter(Boolean) : genreNames(it.genres, 2)).join(' · ');
   const hasStream = hasStreamFn(store.catalogEntry(it.key));
   const inList = store.inList('watchlist', it.key);
   const pct = progress && progress.d ? Math.min(100, (progress.t / progress.d) * 100) : 0;
   return `<article class="card${wide ? ' wide' : ''}${showInfo ? ' show-info' : ''}" data-key="${esc(it.key)}" ${it.col ? `data-col="${esc(it.col)}"` : ''} data-href="${titleHref(it)}" tabindex="0" role="link" aria-label="${esc(it.title)}">
     <div class="poster-wrap">
-      ${img ? `<img class="poster" data-src="${img}" alt="${esc(it.title)}" loading="lazy" decoding="async">` : `<div class="noimg">${esc(it.title)}</div>`}
-      <div class="badges">${hasStream || it.type === 'yt' ? '<span class="pill red">Ücretsiz İzle</span>' : ''}${it.badge ? `<span class="pill gold">${esc(it.badge)}</span>` : ''}</div>
+      ${img ? `<img class="poster" data-src="${esc(img)}" alt="${esc(it.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<div class="noimg"><span>${esc(it.title)}</span></div>`}
+      <div class="badges">${hasStream ? '<span class="pill red">İzle</span>' : ''}${it.type === 'yt' ? '<span class="pill red">Ücretsiz</span>' : ''}${licBadge ? `<span class="pill">${licBadge}</span>` : ''}${it.badge ? `<span class="pill gold">${esc(it.badge)}</span>` : ''}${it.runtime && wide ? `<span class="pill">${fmtDur(it.runtime)}</span>` : ''}</div>
       ${rank ? `<span class="rank">${rank}</span>` : ''}
       ${pct ? `<div class="progress"><i style="width:${pct}%"></i></div>` : ''}
     </div>
@@ -35,7 +43,7 @@ export function cardHTML(it, { rank, progress, wide, showInfo } = {}) {
         <button class="mini" data-act="info" aria-label="Detaylar" style="margin-left:auto">${icon('chevD')}</button>
       </div>
       <div class="hp-title">${esc(it.title)}</div>
-      <div class="hp-meta">${it.vote ? `<span class="score">${icon('star')}${it.vote.toFixed(1)}</span>` : ''}<span>${year(it.date)}</span><span class="pill">${typeLbl}</span></div>
+      <div class="hp-meta">${it.vote ? `<span class="score">${icon('star')}${it.vote.toFixed(1)}</span>` : ''}<span>${year(it.date)}</span><span class="pill">${typeLbl}</span>${it.runtime ? `<span>${fmtDur(it.runtime)}</span>` : ''}</div>
       ${g ? `<div class="hp-meta">${esc(g)}</div>` : ''}
       ${it.overview && !wide ? `<div class="hp-ov">${esc(it.overview)}</div>` : ''}
     </div>
@@ -98,7 +106,8 @@ export function rowEl({ title, items, loader, rowKey, rank, wide, more, tag, not
   };
   if (items) fill(items);
   else {
-    const run = () => (loader ? loader() : loadRow(rowKey)).then((r) => fill((r.items || r).slice(0, rank ? 10 : 20))).catch((e) => {
+    const withTimeout = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Zaman aşımı')), 20000))]);
+    const run = () => withTimeout(loader ? loader() : loadRow(rowKey)).then((r) => fill((r.items || r).slice(0, rank ? 10 : 20))).catch((e) => {
       console.warn(title, e);
       track.innerHTML = `<div class="empty" style="width:100%">Bu bölüm şu anda yüklenemedi. <button class="link" data-retry>Tekrar dene</button></div>`;
       track.querySelector('[data-retry]').onclick = () => { track.innerHTML = skeletonCards(8, wide); run(); };

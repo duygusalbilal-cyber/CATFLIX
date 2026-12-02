@@ -13,19 +13,35 @@ CATFLIX; filmler, diziler, Türk yapımları, vizyon takvimi ve canlı TV (M3U) 
 - [Lisans ve atıflar](#lisans-ve-atıflar)
 
 ## Özellikler
-- **Ücretsiz İzle (API gerektirmez):** Yeşilçam Komedileri, Yeşilçam Klasikleri, Dram, Komedi Dizileri, Türk Dizileri, Nostalji Dizileri, Çizgi Filmler, Okul Öncesi ve Belgeseller. İçerikler hak sahiplerinin **resmî** YouTube kanallarından (Arzu Film, Erler Film, Feza Film, TRT 1, TRT Nostalji, TRT Çocuk, TRT Belgesel, Rafadan Tayfa, Niloya, Pepee, Avrupa Yakası, Bir Demet Tiyatro) YouTube'un resmî oynatıcısıyla CATFLIX içinde oynatılır; kaldığın yerden devam, sıradaki video, liste paneli. Yeni kanallar Yönetim Paneli → Ücretsiz Kanallar'dan eklenir. Liste `js/data/free-catalog.js` dosyasındadır.
-- **Marka kimliği:** Özgün kedi + oynat simgeli logo, favicon, PWA uygulama ikonları (ana ekrana eklenebilir).
-- **Ana sayfa:** Sinematik otomatik geçişli banner (TMDB başlık logolarıyla), 29 kategori satırı, İzlemeye Devam Et, Sana Özel, İzlediğin İçin, Bu Hafta Trend, Popüler Olanlar, Senin İçin Seçtiklerimiz, Haftanın Filmi, Günün Önerisi. Satırlar ekrana yaklaştıkça yüklenir.
-- **Türk Yapımları:** Türk Sineması, Yeşilçam, Yeni Türk Filmleri, Türk Komedi/Aksiyon/Dram/Korku, Türk Dizileri, Popüler Yerli Diziler, Eski Türk Dizileri.
-- **Detay sayfası:** Afiş, arka plan, künye (yönetmen, senarist, oyuncular, ülke, süre, vizyon tarihi, yayın durumu), sezon/bölüm listesi, fragmanlar, oyuncu ve yönetmen profilleri, benzer içerikler, öneriler, Türkiye'de nerede izlenir (JustWatch), yorum ve 10 üzerinden puan, sosyal paylaşım, takip/bildirim.
-- **Dil seçenekleri:** Türkçe dublaj / Türkçe altyazı / orijinal dil / İngilizce altyazı yalnızca yayın kaynağında gerçekten tanımlıysa "Mevcut" görünür. Uydurma dil bilgisi gösterilmez.
-- **Vizyon Takvimi:** Türkiye vizyon tarihleri (TMDB, bölgesel), aylara göre gruplu takvim, geri sayım, ülke, tür, oyuncu, yönetmen, konu, resmî YouTube fragmanı + varsa Türkçe dublaj/altyazılı fragman, hatırlatıcı.
-- **Premium oynatıcı:** HLS (m3u8) ve MP4/WebM, kalite seçimi, ses dili ve altyazı menüleri (SRT otomatik VTT'ye çevrilir), bölüm listesi, sonraki bölüme otomatik geçiş, kaldığın yerden devam, oynatma hızı, resim içinde resim, tam ekran (yatay kilit), mobilde çift dokunma ile ±10 sn, klavye kısayolları.
-- **Canlı TV:** M3U/M3U8 bağlantısı, dosya veya metinden kanal çekme; `group-title` ile otomatik kategoriler, kanal arama, favori kanallar, son izlenenler, kanal değiştirme; yöneticinin herkese açık listeleri.
-- **Hesap sistemi:** Kayıt, giriş, şifre sıfırlama, en fazla 5 profil, profil fotoğrafı/avatar, çocuk profili, yaş sınırı, ses/altyazı tercihleri, izleme listesi, favoriler, izleme geçmişi (temizlenebilir).
-- **Bildirimler:** Takip edilen dizilerin yeni bölümleri, vizyona giren filmler, kataloğa yeni eklenenler (uygulama içi + tarayıcı bildirimi).
-- **Gelişmiş arama:** Ad, oyuncu, yönetmen, tür, yıl, ülke, puan filtreleri; anlık sonuçlar; kişinin yapımlarını listeleme.
-- **Yönetim paneli:** İçerik ekleme/düzenleme/silme (TMDB'den veya tamamen özel), afiş yükleme, fragman bağlantısı, lisanslı yayın kaynağı ve dil parçaları, dizi sezon/bölüm kaynakları, öne çıkanlar, haftanın filmi/günün önerisi, kategori sıralama/gizleme ve özel kategoriler, vizyon tarihi düzeltme, kullanıcı askıya alma ve yönetici yetkisi, genel M3U listeleri, genel API anahtarları.
+- **İzlenebilir katalog (API anahtarı gerekmez):**
+  - **Filmler ve diziler:** Internet Archive'daki kamu malı / Creative Commons lisanslı ~2.500 film ve ~170 dizi (IPTV Nexus kataloğu). Afiş, yıl, süre, tür, açıklama, lisans ve kaynak bağlantısıyla birlikte; diziler sezon/bölüm düzeninde.
+  - **Türk yapımları:** Yeşilçam, Türk dizileri, nostalji, çizgi film ve belgeseller hak sahiplerinin **resmî YouTube kanallarından** gelir. Kanal adı ve abone sayısı doğrulanır, kısa klip ve fragmanlar süre filtresiyle elenir.
+  - **Belgeseller:** Açık lisanslı arşiv belgeselleri (Nexonic açık medya listesi).
+  - **Canlı TV:** Türkiye TV (IPTV Nexus), Nexonic Türkiye ve Türkçe Kanallar (iptv-org) listeleri ayrı sekmelerde, tek kanalda birleştirilmiş yedek yayınlarla. Her yayın için sağlık durumu ve çözünürlük gösterilir, sürekli bozuk yayınlar elenir. Yayın akışında (EPG) şimdi/sonra bilgisi bulunur.
+- **Oynatıcı:** HLS (yerel hls.js, Safari'de yerel HLS) ve MP4/WebM. Film ve canlı yayın için ayrı arayüz.
+  - **Kalite menüsü:** Otomatik, 360p … 1080p, 1440p (2K), 2160p (4K), 4320p (8K) seçenekleri yalnızca kaynakta gerçekten varsa listelenir. Kalite değişince konum korunur ve geçiş akıcıdır.
+  - **Görüntü iyileştirme:** Keskinlik, gürültü azaltma, parlaklık, kontrast ve doygunluk ayarları; basılı tutarak orijinal görüntüyle karşılaştırma; GPU (WebGL) ile ekran çözünürlüğünde ölçekleme ve performans koruması.
+  - **Diğer ayarlar:** Görüntü oranı, altyazı boyutu/arka planı/rengi, ses parçası, oynatma hızı, harici altyazı dosyası.
+  - **Hata yönetimi:** Takılma ve siyah ekran tespiti, hatalı (1 dakikadan kısa) kaynak tespiti, yedek yayına otomatik geçiş, anlaşılır hata mesajları ve hata günlüğü.
+- **Ana sayfa:** Öne çıkanlar, trend filmler, popüler diziler, son eklenenler, Türk filmleri ve dizileri, Yeşilçam, türlere göre satırlar, belgeseller ve canlı TV. Bir içerik ana sayfada yalnızca bir kez görünür.
+- **Kullanıcı özellikleri:** Üyelik, çoklu profil, çocuk profili, izleme listesi, favoriler, izleme geçmişi, kaldığın yerden devam, arama, yönetim paneli (kaynak raporu ve hata günlüğü dahil).
+- **TMDB (isteğe bağlı):** Depo ayarlarında `TMDB_KEY` sırrı tanımlanırsa sunucu tarafı derleyici kamu malı filmlere Türkçe ad, özet, afiş, TMDB puanı ve oyuncu bilgisi ekler. Anahtar siteye ya da koda yazılmaz.
+
+## Sunucu tarafı katalog derleyici
+`.github/workflows/catalog.yml` 6 saatte bir (ve elle "Run workflow" ile) `tools/build_catalog.py` dosyasını çalıştırır. Derleyici sonuçları `data/` klasörüne yazar:
+
+| Dosya | İçerik |
+|---|---|
+| `data/live.json` | 3 M3U kaynağının birleşimi, sağlık durumu, yedek yayınlar |
+| `data/epg.json` | Önümüzdeki 30 saatin yayın akışı |
+| `data/vod.json` | Kamu malı / CC filmler ve diziler (+ varsa TMDB bilgisi) |
+| `data/media.json` | Açık lisanslı belgeseller |
+| `data/youtube.json` | Resmî kanallardan doğrulanmış video listeleri |
+| `data/report.json` | Derleme raporu ve uyarılar (yönetim panelinde görünür) |
+
+Resmî YouTube kaynakları `tools/youtube_sources.json` dosyasında tanımlıdır. Yeni bir kanal eklemek için bu dosyaya kanal adresini, kategorisini, en kısa video süresini ve en az abone sayısını yazmak yeterli.
+
+**TMDB anahtarı (isteğe bağlı):** GitHub → Settings → Secrets and variables → Actions → New repository secret → Ad: `TMDB_KEY`.
 
 ## Kurulum
 1. Depoyu GitHub Pages ile yayınlayın: **Settings → Pages → Branch: `main` / root**.
@@ -79,16 +95,15 @@ firebase/               Firestore ve Storage güvenlik kuralları
 ## Durum
 | Özellik | Durum |
 |---|---|
-| Film/dizi bilgileri, görseller, fragmanlar, vizyon tarihleri | ✅ TMDB anahtarıyla çalışır |
-| Gerçek IMDb puanı | ✅ OMDb anahtarı girilirse; yoksa TMDB puanı etiketli gösterilir |
-| "Ödüllü Filmler" | ✅ Oscar En İyi Film listesi (TMDB kimliği + orijinal adla doğrulanır) |
-| Hesaplar, profiller, listeler, yorumlar | ✅ Firebase ile bulutta; Firebase yoksa yalnızca o tarayıcıda (Yerel mod) |
-| Şifre sıfırlama e-postası | ✅ Firebase ile; Yerel modda e-posta yok, cihazdaki şifre yenilenir |
-| Film/dizi tam izleme | ⚙️ Altyapı hazır — yöneticinin lisanslı video kaynağı eklemesi gerekir |
-| Türkçe dublaj/altyazı seçimi | ⚙️ Yayın kaynağındaki gerçek parçalara bağlı (HLS çoklu ses/altyazı ve harici VTT/SRT destekli) |
-| Canlı TV | ✅ M3U ile; kanal erişilebilirliği kaynağa bağlıdır |
-| Yeni bölüm/vizyon bildirimleri | ✅ Uygulama açıkken kontrol edilir (sunucu taraflı push bildirimi için Cloud Functions + FCM eklenebilir) |
-| DASH (.mpd) yayınları | ❌ Henüz desteklenmiyor (HLS kullanın) |
+| Kamu malı filmler/diziler, afiş ve bilgiler | ✅ Çalışıyor (test edildi) |
+| Canlı TV: 3 kaynak, sağlık durumu, yedek yayına geçiş | ✅ Çalışıyor (test edildi). Bazı kanallar yayıncı tarafından bölgesel olarak kısıtlı |
+| Kalite seçimi (HLS) | ✅ Test edildi: 1080p → 720p geçişinde konum korundu. 4K/8K yalnızca kaynakta varsa listelenir |
+| iPhone Safari | ⚠️ Safari'de HLS kalitesi iOS tarafından yönetilir. Keskinlik filtresi Safari'de yalnızca GPU modunda çalışır |
+| Görüntü iyileştirme | ✅ CSS/SVG ve WebGL. Yapay zekâ değildir; gerçek çözünürlüğü artırmaz |
+| Türk yapımları (YouTube) | ⚙️ Liste, GitHub Actions ilk kez çalıştığında oluşur. Bazı videoları hak sahibi başka sitelerde oynatmaya kapatabilir; bunlar otomatik atlanır |
+| Kore dizileri, güncel yabancı diziler, Türkçe dublajlı Hollywood filmleri | ❌ Ücretsiz ve yasal bir kaynağı yok. Bu kategoriler boş gösterilmek yerine gizlenir |
+| TMDB keşif / vizyon takvimi | ⚙️ İsteğe bağlı; tarayıcıya TMDB anahtarı girilirse açılır |
+| Hesaplar | ✅ Firebase ile bulutta; Firebase yoksa yalnızca o tarayıcıda (Yerel mod) |
 
 ## Lisans ve atıflar
 - Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. Film/dizi bilgileri ve görseller © TMDB ve ilgili hak sahipleri.

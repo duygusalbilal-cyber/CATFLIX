@@ -1,6 +1,6 @@
 // CATFLIX çerçevesinde resmî YouTube oynatıcısı (hak sahibinin kanalından yayın)
 import { esc, icon, html, toast } from '../core/utils.js';
-import { loadYT, thumb, videoTitle, cleanTitle } from '../core/yt.js';
+import { loadYT, thumb } from '../core/yt.js';
 
 /**
  * openYouTube({ id, list, title, channel, startAt, queue:[{id,title}], onProgress(t,d), onChange(id), onClose })
@@ -15,7 +15,7 @@ export function openYouTube(opts) {
       <button class="pc icon-btn" data-close aria-label="Geri">${icon('back')}</button>
       <div class="p-title"><b data-t>${esc(opts.title || '')}</b><small>${esc(opts.channel || '')} · Resmî kanal</small></div>
       ${queue.length > 1 ? `<button class="pc icon-btn" data-prev aria-label="Önceki">${icon('chevL')}</button><button class="pc icon-btn" data-next aria-label="Sonraki">${icon('chevR')}</button><button class="pc icon-btn" data-eps aria-label="Liste">${icon('episodes')}</button>` : ''}
-      <span class="brand-word desk-only" style="font-size:20px"><b>CAT</b><i>FLIX</i></span>
+      <span class="pill desk-only" title="YouTube kaliteyi kendi oynatıcısında yönetir">Kalite: YouTube ⚙</span>
     </div>
   </div>`);
   document.body.appendChild(root);
@@ -27,7 +27,6 @@ export function openYouTube(opts) {
   const setTitle = (id) => {
     const q = queue.find((x) => x.id === id);
     if (q?.title) $('[data-t]').textContent = q.title;
-    else videoTitle(id).then((t) => { if (t) $('[data-t]').textContent = cleanTitle(t); });
   };
   const go = (step) => {
     const i = queue.findIndex((x) => x.id === cur);
@@ -52,6 +51,7 @@ export function openYouTube(opts) {
         onError: (e) => {
           const msg = e.data === 101 || e.data === 150 ? 'Hak sahibi bu videonun başka sitelerde oynatılmasına izin vermiyor.' : e.data === 100 ? 'Video kaldırılmış veya gizli.' : 'Video oynatılamadı.';
           toast(msg, 'err');
+          opts.onBad?.(cur);
           if (queue.length > 1 && (e.data === 100 || e.data === 101 || e.data === 150)) setTimeout(() => go(1), 1200);
         },
       },

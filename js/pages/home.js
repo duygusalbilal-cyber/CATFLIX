@@ -1,12 +1,12 @@
-// Ana sayfa: sinematik banner, kişisel satırlar, 29 kategori, haftanın filmi
+// Ana sayfa — gerçek, izlenebilir içerikler (tekrarsız), ardından isteğe bağlı TMDB keşif satırları
 import { store } from '../core/store.js';
-import { list, tmdb, backdrop, poster, logoImg, genreNames, videos } from '../core/tmdb.js';
-import { ROWS, HOME_ORDER, KIDS_ORDER, loadRow } from '../core/rows.js';
-import { esc, icon, html, year, isMobile } from '../core/utils.js';
-import { rowEl, rowFromKey, bindCards, titleHref, requireLogin, isKids, remember } from '../ui/components.js';
-import { openTrailer } from '../ui/trailer.js';
-import { appendFreeRows } from './free.js';
+import { hasKey } from '../core/tmdb.js';
+import { ROWS, HOME_ORDER } from '../core/rows.js';
+import { library, byGenre, kidsFilter, isKidsItem, GENRE_LABELS } from '../core/library.js';
+import { esc, icon, html } from '../core/utils.js';
+import { rowEl, rowFromKey, bindCards, titleHref, requireLogin, isKids, remember, emptyState, fmtDur } from '../ui/components.js';
 
+// Eski sürümle uyumluluk (arama sayfası kullanıyor)
 export function catalogItems() {
   return Object.values(store.catalog).filter((e) => !e.hidden).map((e) => ({
     key: e.key, id: e.id, type: e.type, kind: e.kind, title: e.title, poster: e.poster, backdrop: e.backdrop, date: e.date || '', vote: e.vote || 0,
@@ -15,63 +15,136 @@ export function catalogItems() {
 }
 
 export async function render(view) {
-  const kids = isKids();
-  const cfg = store.config || {};
-  const hero = html(`<section class="hero"><div class="hero-stage"></div><div class="hero-dots"></div></section>`);
-  const rows = html(`<div class="rows"></div>`);
-  view.append(hero, rows);
   bindCards(view);
+  const kids = isKids();
+  const hero = html('<section class="hero lib-hero"><div class="hero-stage"></div><div class="hero-dots"></div></section>');
+  const rows = html('<div class="rows"></div>');
+  view.append(hero, rows);
+
+  let lib;
+  try { lib = await library(); } catch { lib = null; }
+  if (!lib || (!lib.films.length && !lib.live.length && !Object.keys(lib.youtube).length)) {
+    hero.remove();
+    rows.classList.add('no-hero');
+    rows.innerHTML = `<div class="page">${emptyState('warn', 'İçerikler şu anda yüklenemedi', 'Bağlantını kontrol edip sayfayı yenile. Sorun sürerse katalog güncelleniyor olabilir.', '<button class="btn btn-red btn-sm" style="margin-top:12px" onclick="location.reload()">Yenile</button>')}</div>`;
+    return;
+  }
+
+  // Tekrarı önleyen satır yardımcısı: bir içerik ana sayfada yalnızca bir kez görünür
+  const used = new Set();
+  const take = (items, n = 20) => {
+    const out = [];
+    for (const x of kidsFilter(items)) { if (out.length >= n) break; if (used.has(x.key)) continue; used.add(x.key); out.push(x); }
+    return out;
+  };
+  const add = (title, items, opts = {}) => { const list = take(items, opts.n || 20); if (list.length >= (opts.min || 3)) rows.appendChild(rowEl({ title, items: list, ...opts })); };
+
+  const yt = lib.youtube;
+  const ytCat = (cat) => interleaveMany(Object.values(yt).filter((c) => c.cat === cat).map((c) => c.items));
+  const featuredFilms = lib.films.filter((f) => !f.short && f.overview.length > 60);
 
   // ---------- Banner ----------
-  let slides = [];
-  const featuredKeys = cfg.featured || [];
-  const featuredFromCatalog = featuredKeys.map((k) => store.catalog[k]).filter(Boolean);
-  try {
-    const src = kids ? await loadRow('kidsAnim') : await list('/trending/movie/week');
-    slides = [...featuredFromCatalog.map((e) => ({ ...e, genres: e.genres || [] })), ...src.items.filter((x) => x.backdrop && x.overview)].slice(0, 6);
-  } catch (e) {
-    slides = featuredFromCatalog;
-    if (!slides.length) throw e;
+  const heroItems = [...ytCat('yesilcam').slice(0, 2), ...ytCat('turk-film').slice(0, 1), ...featuredFilms.filter((f) => f.backdrop).slice(0, 3), ...featuredFilms.slice(0, 6)]
+    .filter((x, i, a) => a.findIndex((y) => y.key === x.key) === i).filter((x) => !kids || isKidsItem(x)).slice(0, 6);
+  drawHero(hero, heroItems.length ? heroItems : lib.films.slice(0, 1));
+  heroItems.forEach((x) => used.add(x.key));
+
+  // ---------- Satırlar ----------
+  const cw = store.continueWatching();
+  if (cw.length) rows.appendChild(rowEl({ title: `${store.profile.name} için İzlemeye Devam Et`, items: cw.map((c) => ({ ...c, progress: { ...c.progress, label: c.progress.season ? `S${c.progress.season} B${c.progress.episode}` : '' } })), wide: true }));
+
+  if (kids) {
+    add('Çizgi Filmler', ytCat('cocuk'), { wide: true });
+    add('Animasyon Klasikleri', byGenre(lib, 'animasyon'));
+    add('Kısa Çizgi Filmler', lib.films.filter((f) => f.short && f.g.includes('animasyon')));
+    add('Belgeseller', ytCat('belgesel-tr'), { wide: true });
+    return;
   }
-  let timer, cur = 0;
+
+  add('Yeşilçam Klasikleri', ytCat('yesilcam'), { wide: true, more: '#/ucretsiz/yesilcam', tag: 'TÜRKÇE' });
+  add('Trend Filmler', featuredFilms, { more: '#/filmler' });
+  add('Türk Dizileri', ytCat('turk-dizi'), { wide: true, more: '#/ucretsiz/turk-dizi', tag: 'TÜRKÇE' });
+  add('Popüler Diziler', lib.series.filter((s) => s.tv), { more: '#/diziler' });
+  add('Türk Filmleri', ytCat('turk-film'), { wide: true, more: '#/ucretsiz/turk-film', tag: 'TÜRKÇE' });
+  add('Son Eklenen Filmler', lib.films.filter((f) => !f.short).sort((a, b) => b.n - a.n), { more: '#/filmler?sirala=yeni' });
+  add('Nostalji Dizileri', ytCat('nostalji'), { wide: true, more: '#/ucretsiz/nostalji' });
+  add('Yeni Diziler', lib.series.filter((s) => !s.tv).sort((a, b) => (b.year || 0) - (a.year || 0)), { more: '#/diziler' });
+  liveRow(rows, lib);
+  add('Aksiyon ve Western', [...byGenre(lib, 'aksiyon', { primaryOnly: true }), ...byGenre(lib, 'western', { primaryOnly: true }), ...byGenre(lib, 'aksiyon')], { more: '#/filmler?tur=aksiyon' });
+  add('Komedi Filmleri', byGenre(lib, 'komedi'), { more: '#/filmler?tur=komedi' });
+  add('Korku Filmleri', byGenre(lib, 'korku'), { more: '#/filmler?tur=korku' });
+  add('Bilim Kurgu Filmleri', byGenre(lib, 'bilimkurgu'), { more: '#/filmler?tur=bilimkurgu' });
+  add('Polisiye ve Kara Film', byGenre(lib, 'polisiye'), { more: '#/filmler?tur=polisiye' });
+  add('Gerilim', byGenre(lib, 'gerilim'), { more: '#/filmler?tur=gerilim' });
+  add('Animasyon ve Çocuk', [...ytCat('cocuk'), ...byGenre(lib, 'animasyon')], { more: '#/filmler?tur=animasyon' });
+  add('Belgeseller', [...ytCat('belgesel-tr'), ...lib.medias.filter((m) => m.cat === 'Documentaries')], { wide: true, more: '#/belgesel' });
+  add('Dram', byGenre(lib, 'dram'), { more: '#/filmler?tur=dram' });
+  add('Romantik', byGenre(lib, 'romantik'), { more: '#/filmler?tur=romantik' });
+  add('Savaş Filmleri', byGenre(lib, 'savas'), { more: '#/filmler?tur=savas' });
+  add('Macera', byGenre(lib, 'macera'), { more: '#/filmler?tur=macera' });
+  add('Sessiz Sinema Klasikleri', byGenre(lib, 'sessiz'), { more: '#/filmler?tur=sessiz' });
+
+  // ---------- TMDB keşif satırları (yalnızca bilgi ve fragman; anahtar tanımlıysa) ----------
+  if (hasKey()) {
+    rows.insertAdjacentHTML('beforeend', `<div class="row-head" style="margin-top:30px"><h2 class="row-title">Keşfet <span class="pill tag">Bilgi ve fragman · TMDB</span></h2></div>`);
+    const cfg = store.config || {};
+    const order = cfg.rowOrder?.length ? cfg.rowOrder.filter((k) => ROWS[k]) : HOME_ORDER;
+    const hidden = new Set(cfg.hiddenRows || []);
+    order.filter((k) => !hidden.has(k)).slice(0, 12).forEach((k) => rows.appendChild(rowFromKey(k)));
+  }
+}
+
+function interleaveMany(lists) {
+  const out = [];
+  const max = Math.max(0, ...lists.map((l) => l.length));
+  for (let i = 0; i < max; i++) lists.forEach((l) => l[i] && out.push(l[i]));
+  return out;
+}
+
+function liveRow(rows, lib) {
+  const ch = lib.live.filter((c) => c.ok && c.logo).slice(0, 24);
+  if (ch.length < 4) return;
+  const el = html(`<section class="row"><div class="row-head"><h2 class="row-title">Canlı TV <span class="live-badge" style="font-size:10px"><span class="live-dot"></span> CANLI</span></h2><a class="row-more" href="#/canli-tv">Tüm Kanallar ${icon('chevR').replace('<svg', '<svg style="width:16px;height:16px"')}</a></div>
+    <div class="row-track">${ch.map((c) => `<a class="card channel" href="#/oynat/live/${encodeURIComponent(c.id)}"><div class="poster-wrap"><img class="poster loaded" src="${esc(c.logo)}" alt="${esc(c.n)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'noimg',textContent:this.alt}))">${c.st[0]?.r ? `<span class="pill res-pill">${esc(c.st[0].r)}</span>` : ''}</div><div class="card-info" style="display:block"><div class="card-title">${esc(c.n)}</div><div class="card-sub">${esc(c.g)}</div></div></a>`).join('')}</div></section>`);
+  rows.appendChild(el);
+}
+
+function drawHero(hero, slides) {
+  remember(slides);
   const stage = hero.querySelector('.hero-stage');
   const dots = hero.querySelector('.hero-dots');
-  stage.innerHTML = slides.map((s, i) => `<div class="hero-slide${i === 0 ? ' active' : ''}" data-i="${i}">
-      <img class="hero-bg" ${i === 0 ? 'fetchpriority="high"' : ''} src="${backdrop(s.backdrop, 'original')}" alt="">
-      <img class="hero-poster" src="${poster(s.poster, 'w780')}" alt="" ${i === 0 ? '' : 'loading="lazy"'}>
+  let cur = 0, timer;
+  stage.innerHTML = slides.map((s, i) => {
+    const isYt = s.type === 'yt';
+    const bg = isYt ? s.backdrop.replace('hqdefault', 'maxresdefault') : s.backdrop || s.posterHi || s.poster;
+    const meta = [s.vote ? `<span class="score">${icon('star')} ${s.vote.toFixed(1)} <small style="font-weight:400;opacity:.7">TMDB</small></span>` : '', s.year ? `<span>${s.year}</span>` : '',
+      `<span class="pill">${s.kind === 'dizi' || s.series ? 'Dizi' : 'Film'}</span>`, s.runtime ? `<span>${fmtDur(s.runtime)}</span>` : '',
+      ...(s.genres || []).slice(0, 2).map((g) => (GENRE_LABELS[g] ? `<span>${GENRE_LABELS[g]}</span>` : '')),
+      isYt ? `<span class="pill gold">${esc(s.badge)}</span>` : s.license ? `<span class="pill">${/public|cc0|mark/i.test(s.license) ? 'Kamu malı' : 'Açık lisans'}</span>` : ''].join('');
+    const playHref = s.type === 'vod' ? `#/oynat/vod/${encodeURIComponent(s.id)}` : titleHref(s);
+    return `<div class="hero-slide${i === 0 ? ' active' : ''}" data-i="${i}">
+      <img class="hero-bg ${s.backdrop ? '' : 'soft'}" src="${esc(bg)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} referrerpolicy="no-referrer" ${isYt ? `onerror="this.onerror=null;this.src='${esc(s.backdrop)}'"` : ''}>
+      <img class="hero-poster" src="${esc(isYt ? s.backdrop : s.posterHi || s.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      ${!isYt && !s.backdrop && s.poster ? `<img class="hero-side-poster" src="${esc(s.posterHi || s.poster)}" alt="" referrerpolicy="no-referrer">` : ''}
       <div class="hero-content">
-        <div class="hero-kicker">${i === 0 && !featuredFromCatalog.length ? 'Bu hafta #1' : featuredFromCatalog.includes(s) ? 'CATFLIX Seçkisi' : `Öne Çıkan · #${i + 1}`}</div>
-        <h1 class="hero-title" data-title>${esc(s.title)}</h1>
-        <div class="hero-meta">${s.vote ? `<span class="score">${icon('star')} ${Number(s.vote).toFixed(1)}</span>` : ''}<span>${year(s.date)}</span><span class="pill">${s.type === 'tv' ? 'Dizi' : 'Film'}</span>${genreNames(s.genres, 3).map((g) => `<span>${esc(g)}</span>`).join('')}</div>
-        <p class="hero-overview">${esc(s.overview)}</p>
+        <div class="hero-kicker">${i === 0 ? 'Öne Çıkan' : isYt ? 'Ücretsiz · Resmî Kanal' : 'Ücretsiz · Yasal'}</div>
+        <h1 class="hero-title">${esc(s.title)}</h1>
+        <div class="hero-meta">${meta}</div>
+        <p class="hero-overview">${esc(s.overview || '')}</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="${titleHref(s)}?oynat=1">${icon('play')} ${store.catalogEntry(s.key)?.stream?.url ? 'İzle' : 'Fragman'}</a>
+          <a class="btn btn-primary" href="${playHref}">${icon('play')} İzle</a>
           <a class="btn btn-ghost" href="${titleHref(s)}">${icon('info')} Detaylar</a>
           <button class="btn btn-round ${store.inList('watchlist', s.key) ? 'on' : ''}" data-list="${i}" aria-label="Listeme ekle">${icon(store.inList('watchlist', s.key) ? 'check' : 'plus')}</button>
         </div>
-      </div></div>`).join('');
-  remember(slides);
-  dots.innerHTML = slides.map((_, i) => `<button class="${i === 0 ? 'active' : ''}" aria-label="Slayt ${i + 1}"></button>`).join('');
-  const loadLogo = async (i) => {
-    const s = slides[i]; if (!s || s.custom || s._logo !== undefined || !s.type || s.type === 'custom') return;
-    s._logo = null;
-    try {
-      const d = await tmdb(`/${s.type}/${s.id}/images`, { include_image_language: 'tr,en,null' });
-      const lg = (d.logos || []).sort((a, b) => (b.iso_639_1 === 'tr') - (a.iso_639_1 === 'tr') || b.vote_average - a.vote_average)[0];
-      if (lg) {
-        const t = stage.querySelector(`[data-i="${i}"] [data-title]`);
-        const im = new Image(); im.className = 'hero-logo'; im.alt = s.title; im.src = logoImg(lg.file_path);
-        im.onload = () => t.replaceWith(im);
-      }
-    } catch {}
-  };
+      </div></div>`;
+  }).join('');
+  dots.innerHTML = slides.length > 1 ? slides.map((_, i) => `<button class="${i === 0 ? 'active' : ''}" aria-label="Slayt ${i + 1}"></button>`).join('') : '';
   const go = (i) => {
     cur = (i + slides.length) % slides.length;
     stage.querySelectorAll('.hero-slide').forEach((el, j) => el.classList.toggle('active', j === cur));
     dots.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === cur));
-    loadLogo(cur);
   };
-  const auto = () => { clearInterval(timer); if (slides.length > 1) timer = setInterval(() => go(cur + 1), 8000); };
+  const auto = () => { clearInterval(timer); if (slides.length > 1) timer = setInterval(() => { if (!document.body.contains(hero)) return clearInterval(timer); go(cur + 1); }, 8000); };
   dots.onclick = (e) => { const b = e.target.closest('button'); if (b) { go([...dots.children].indexOf(b)); auto(); } };
   stage.addEventListener('click', (e) => {
     const b = e.target.closest('[data-list]'); if (!b) return;
@@ -79,92 +152,8 @@ export async function render(view) {
     const on = store.toggle('watchlist', slides[+b.dataset.list]);
     b.classList.toggle('on', on); b.innerHTML = icon(on ? 'check' : 'plus');
   });
-  // Mobil: kaydırma hareketi ile slayt değiştirme
   let sx = 0;
   stage.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
   stage.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) { go(cur + (dx < 0 ? 1 : -1)); auto(); } });
-  loadLogo(0); auto();
-
-  // ---------- Satırlar ----------
-  const add = (el) => el && rows.appendChild(el);
-  const cw = store.continueWatching();
-  if (cw.length) add(rowEl({ title: `${store.profile.name} için İzlemeye Devam Et`, items: cw.map((c) => ({ ...c, progress: { ...c.progress, label: c.progress.season ? `S${c.progress.season} B${c.progress.episode}` : '' } })), wide: true }));
-
-  const cat = catalogItems().filter((x) => !kids || x.kidsSafe);
-  if (cat.length) add(rowEl({ title: 'CATFLIX\'te İzlenebilir', items: cat.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), tag: 'YENİ' }));
-
-  // Ücretsiz ve yasal izlenebilen içerikler (resmî kanallar) — en üstte
-  const freeBox = html('<div></div>'); add(freeBox);
-  appendFreeRows(freeBox, { kidsOnly: kids });
-
-  if (kids) {
-    KIDS_ORDER.forEach((k) => add(rowFromKey(k)));
-    return () => clearInterval(timer);
-  }
-
-  // Kişiselleştirme
-  const hist = store.profile?.history || [];
-  const favs = store.profile?.favorites || [];
-  const seeds = [...hist, ...favs].filter((x) => x.type === 'movie' || x.type === 'tv');
-  if (seeds.length) {
-    add(rowEl({ title: 'Sana Özel', loader: async () => {
-      const picks = seeds.slice(0, 4);
-      const res = await Promise.allSettled(picks.map((s) => list(`/${s.type}/${s.id}/recommendations`, {}, s.type)));
-      const seen = new Set(seeds.map((s) => s.key)); const out = [];
-      res.forEach((r) => r.status === 'fulfilled' && r.value.items.forEach((x) => { if (!seen.has(x.key)) { seen.add(x.key); out.push(x); } }));
-      return out.sort((a, b) => b.popularity - a.popularity);
-    } }));
-    const last = seeds[0];
-    add(rowEl({ title: `"${last.title}" İzlediğin İçin`, loader: () => list(`/${last.type}/${last.id}/similar`, {}, last.type) }));
-  }
-
-  const order = (cfg.rowOrder?.length ? cfg.rowOrder.filter((k) => ROWS[k] || k.startsWith('custom:')) : HOME_ORDER);
-  const missing = HOME_ORDER.filter((k) => !order.includes(k));
-  const hidden = new Set(cfg.hiddenRows || []);
-  const customRows = Object.fromEntries((cfg.customRows || []).map((r) => [`custom:${r.id}`, r]));
-  const fullOrder = [...order, ...missing, ...Object.keys(customRows).filter((k) => !order.includes(k))];
-  let i = 0;
-  for (const k of fullOrder) {
-    if (hidden.has(k)) continue;
-    if (k.startsWith('custom:')) {
-      const r = customRows[k];
-      if (r?.items?.length) add(rowEl({ title: r.title, items: r.items }));
-    } else add(rowFromKey(k, { wide: false }));
-    i++;
-    if (i === 3) {
-      add(rowEl({ title: 'Bu Hafta Trend', rowKey: 'trending', rank: true }));
-      add(spotlights(cfg));
-    }
-    if (i === 8) {
-      add(rowEl({ title: 'Popüler Olanlar', rowKey: 'popularAll' }));
-      if (seeds.length) add(forYouRow(seeds));
-    }
-  }
-  return () => clearInterval(timer);
-}
-
-// Geçmişteki en sık türlere göre "Senin İçin Seçtiklerimiz"
-function forYouRow(seeds) {
-  const count = {};
-  seeds.forEach((s) => (s.genres || []).forEach((g) => { count[g] = (count[g] || 0) + 1; }));
-  const top = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
-  if (!top.length) return null;
-  return rowEl({ title: 'Senin İçin Seçtiklerimiz', loader: () => list('/discover/movie', { with_genres: top.join(','), sort_by: 'vote_average.desc', 'vote_count.gte': 800 }, 'movie') });
-}
-
-// Haftanın filmi ve günün önerisi
-function spotlights(cfg) {
-  const el = html(`<div class="spotlights"></div>`);
-  const now = new Date();
-  const week = Math.floor((now - new Date(now.getFullYear(), 0, 1)) / 604800000);
-  const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-  Promise.all([
-    cfg.weekPick ? Promise.resolve(cfg.weekPick) : list('/movie/top_rated', { page: 1 + (week % 5) }, 'movie').then((r) => r.items.filter((x) => x.backdrop)[week % 10]),
-    cfg.dayPick ? Promise.resolve(cfg.dayPick) : list('/trending/all/day').then((r) => r.items.filter((x) => x.backdrop)[doy % 10]),
-  ]).then(([w, d]) => {
-    el.innerHTML = [[w, 'Haftanın Filmi'], [d, 'Günün Önerisi']].filter(([x]) => x).map(([x, label]) => `
-      <a class="spot" href="${titleHref(x)}"><img src="${backdrop(x.backdrop, 'w1280')}" alt="" loading="lazy">
-      <div class="spot-body"><div class="hero-kicker">${label}</div><h3>${esc(x.title)}</h3><p>${esc(x.overview || '')}</p></div></a>`).join('');
-  }).catch(() => el.remove());
-  return el;
+  auto();
 }

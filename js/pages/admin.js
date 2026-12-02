@@ -6,9 +6,9 @@ import { ROWS, HOME_ORDER } from '../core/rows.js';
 import { hasStream } from '../core/catalog.js';
 import { esc, icon, html, openModal, toast, confirmDialog, debounce, uid, fmtDate, langName, year } from '../core/utils.js';
 import { emptyState } from '../ui/components.js';
-import { FREE_COLLECTIONS, FREE_CATEGORIES } from '../data/free-catalog.js';
+import { loadData, errorLog } from '../core/library.js';
 
-const TABS = [['dashboard', 'Genel Bakış', 'grid'], ['content', 'Film ve Diziler', 'film'], ['featured', 'Öne Çıkanlar', 'sparkle'], ['categories', 'Tür ve Kategoriler', 'list'], ['release', 'Vizyon Tarihleri', 'calendar'], ['users', 'Kullanıcılar', 'users'], ['free', 'Ücretsiz Kanallar', 'play'], ['live', 'Canlı TV Listeleri', 'live'], ['api', 'API Ayarları', 'key']];
+const TABS = [['dashboard', 'Genel Bakış', 'grid'], ['content', 'Film ve Diziler', 'film'], ['featured', 'Öne Çıkanlar', 'sparkle'], ['categories', 'Tür ve Kategoriler', 'list'], ['release', 'Vizyon Tarihleri', 'calendar'], ['users', 'Kullanıcılar', 'users'], ['free', 'Kaynaklar ve Hatalar', 'database'], ['live', 'Canlı TV Listeleri', 'live'], ['api', 'API Ayarları', 'key']];
 
 export async function render(view, { tab }) {
   if (!store.user) { location.hash = '#/giris?r=%23%2Fadmin'; return; }
@@ -436,53 +436,20 @@ async function api(el) {
   };
 }
 
-// ---------------- Ücretsiz kanallar (resmî YouTube kanalları / oynatma listeleri) ----------------
+// ---------------- Kaynak raporu ve hata günlüğü ----------------
 async function free(el) {
-  const cats = [...FREE_CATEGORIES, ...(store.config.freeCategories || [])];
-  const catName = (k) => cats.find((c) => c.key === k)?.label || k;
-  const draw = () => {
-    const hidden = new Set(store.config.hiddenCollections || []);
-    const custom = store.config.freeCollections || [];
-    const all = [...FREE_COLLECTIONS.map((c) => ({ ...c, builtin: true })), ...custom];
-    el.innerHTML = `<div class="info-card"><h3>${icon('play')} Ücretsiz içerik kaynakları</h3>
-      <p class="note" style="margin:0 0 12px">Bu kanallardaki videolar, API anahtarı gerekmeden "Ücretsiz İzle" kategorilerinde listelenir ve YouTube'un resmî oynatıcısıyla CATFLIX içinde oynatılır. Yalnızca hak sahibinin <b>resmî</b> kanallarını ekleyin.</p>
-      <div class="table-wrap"><table class="table"><thead><tr><th>Kaynak</th><th>Kategori</th><th>Tür</th><th>Durum</th><th></th></tr></thead><tbody>
-      ${all.map((c) => `<tr><td><b>${esc(c.name)}</b><br><small class="note">${esc(c.channel || c.playlist)}</small></td><td>${esc(catName(c.cat))}</td><td>${c.kids ? '<span class="pill blue">Çocuk</span>' : ''} ${esc(c.kind || '')}</td>
-        <td>${hidden.has(c.id) ? '<span class="pill">Gizli</span>' : '<span class="pill green">Yayında</span>'}</td>
-        <td><div class="row-actions"><a class="icon-btn" href="https://www.youtube.com/${c.channel ? 'channel/' + esc(c.channel) : 'playlist?list=' + esc(c.playlist)}" target="_blank" rel="noopener" title="YouTube'da aç">${icon('link')}</a>
-        <button class="icon-btn" data-vis="${esc(c.id)}" title="Göster/gizle">${icon(hidden.has(c.id) ? 'eyeOff' : 'eye')}</button>${c.builtin ? '' : `<button class="icon-btn" data-del="${esc(c.id)}">${icon('trash')}</button>`}</div></td></tr>`).join('')}
-      </tbody></table></div></div>
-      <div class="info-card"><h3>${icon('plus')} Yeni kaynak ekle</h3>
-        <div class="form-row"><div class="field"><label>Ad</label><input class="input" data-n placeholder="ör. Kanal adı veya dizi adı"></div>
-        <div class="field"><label>YouTube kanal veya oynatma listesi bağlantısı / kimliği</label><input class="input" data-u placeholder="https://www.youtube.com/channel/UC… veya …playlist?list=PL…"></div></div>
-        <div class="form-row"><div class="field"><label>Kategori</label><select class="select" style="width:100%" data-c>${cats.map((c) => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join('')}<option value="__new">+ Yeni kategori…</option></select></div>
-        <div class="field"><label>İçerik türü</label><select class="select" style="width:100%" data-k><option value="film">Film</option><option value="dizi">Dizi</option><option value="cizgi">Çizgi film</option><option value="belgesel">Belgesel</option></select></div></div>
-        <div class="field hidden" data-newcat><label>Yeni kategori adı</label><input class="input" data-nc placeholder="ör. Aksiyon ve Macera"></div>
-        <div class="form-row"><div class="field"><label>Yalnızca başlığında geçenler (isteğe bağlı)</label><input class="input" data-inc placeholder="ör. Bölüm"></div><div class="field"><label>Hariç tutulacaklar (isteğe bağlı)</label><input class="input" data-exc placeholder="ör. fragman|sahne"></div></div>
-        <div class="field"><label>Açıklama</label><input class="input" data-d></div>
-        <label class="switch" style="margin-bottom:12px"><input type="checkbox" data-kids><span class="sl"></span>Çocuklara uygun</label><br>
-        <button class="btn btn-red btn-sm" data-add>${icon('plus')} Ekle</button>
-        <p class="note">Kanal bağlantısı "@kullanici" biçimindeyse kanal sayfasında Paylaş → "Kanal kimliğini kopyala" ile UC… kimliğini alın.</p></div>`;
-    el.querySelector('[data-c]').onchange = (e) => el.querySelector('[data-newcat]').classList.toggle('hidden', e.target.value !== '__new');
-    el.querySelectorAll('[data-vis]').forEach((b) => (b.onclick = async () => { const h = new Set(store.config.hiddenCollections || []); h.has(b.dataset.vis) ? h.delete(b.dataset.vis) : h.add(b.dataset.vis); await store.saveConfig({ hiddenCollections: [...h] }); draw(); }));
-    el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { if (await confirmDialog('Kaynağı sil', 'Bu kaynak ücretsiz kategorilerden kaldırılacak.', 'Sil')) { await store.saveConfig({ freeCollections: custom.filter((c) => c.id !== b.dataset.del) }); draw(); } }));
-    el.querySelector('[data-add]').onclick = async () => {
-      const name = el.querySelector('[data-n]').value.trim(), raw = el.querySelector('[data-u]').value.trim();
-      const pl = raw.match(/[?&]list=([\w-]+)/)?.[1] || (/^(PL|UU|OL)[\w-]{10,}$/.test(raw) ? raw : null);
-      const ch = raw.match(/channel\/(UC[\w-]{22})/)?.[1] || (/^UC[\w-]{22}$/.test(raw) ? raw : null);
-      if (!name || (!pl && !ch)) return toast('Ad ve geçerli kanal (UC…) veya oynatma listesi (PL…) gerekli', 'err');
-      let cat = el.querySelector('[data-c]').value;
-      const patch = {};
-      if (cat === '__new') {
-        const label = el.querySelector('[data-nc]').value.trim(); if (!label) return toast('Kategori adı gerekli', 'err');
-        cat = 'k-' + uid(); patch.freeCategories = [...(store.config.freeCategories || []), { key: cat, label, icon: '🎬' }];
-      }
-      const c = { id: 'c-' + uid(), name, cat, kind: el.querySelector('[data-k]').value, kids: el.querySelector('[data-kids]').checked, desc: el.querySelector('[data-d]').value.trim(),
-        include: el.querySelector('[data-inc]').value.trim() || undefined, exclude: el.querySelector('[data-exc]').value.trim() || undefined, ...(pl ? { playlist: pl } : { channel: ch }) };
-      try { new RegExp(c.include || ''); new RegExp(c.exclude || ''); } catch { return toast('Filtre ifadesi geçersiz', 'err'); }
-      await store.saveConfig({ ...patch, freeCollections: [...custom, JSON.parse(JSON.stringify(c))] });
-      toast('Kaynak eklendi', 'ok'); draw();
-    };
-  };
-  draw();
+  el.innerHTML = '<div class="skeleton" style="height:200px"></div>';
+  let rep = null, yt = null;
+  try { rep = await loadData('report'); } catch {}
+  try { yt = await loadData('youtube'); } catch {}
+  const errs = errorLog();
+  const src = rep?.sources || {};
+  el.innerHTML = `<div class="info-card"><h3>${icon('database')} Sunucu tarafı katalog derlemesi</h3>
+    <p class="note" style="margin:0 0 12px">Katalog GitHub Actions ile 6 saatte bir derlenir (<span class="code">.github/workflows/catalog.yml</span>). Kaynak listesi: <span class="code">tools/youtube_sources.json</span>. TMDB zenginleştirmesi için depo ayarlarında <b>Secrets → Actions → TMDB_KEY</b> tanımlayın; anahtar siteye/koda yazılmaz.</p>
+    <dl class="kv"><dt>Son derleme</dt><dd>${rep?.generated ? new Date(rep.generated).toLocaleString('tr') : '—'}</dd>
+    ${Object.entries(src).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(String(v))}</dd>`).join('')}</dl>
+    ${rep?.warnings?.length ? `<h3 style="margin-top:16px">Uyarılar</h3><ul class="note">${rep.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}</div>
+    <div class="info-card"><h3>${icon('play')} Resmî YouTube kaynakları</h3>${yt ? `<div class="table-wrap"><table class="table"><thead><tr><th>Koleksiyon</th><th>Doğrulanan kanal</th><th>Abone</th><th>Video</th></tr></thead><tbody>${Object.entries(yt.collections || {}).map(([id, c]) => `<tr><td>${esc(c.name)}</td><td>${esc(c.channel || '')}</td><td>${(c.followers || 0).toLocaleString('tr')}</td><td>${(c.videos || []).length}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">YouTube listesi henüz derlenmedi (ilk Actions çalışmasından sonra görünür).</p>'}</div>
+    <div class="info-card"><h3>${icon('warn')} Bu tarayıcıdaki hata günlüğü (${errs.length})</h3>${errs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Zaman</th><th>Alan</th><th>Hata</th></tr></thead><tbody>${errs.slice(0, 60).map((e) => `<tr><td>${new Date(e.t).toLocaleString('tr')}</td><td>${esc(e.scope)}</td><td>${esc(e.message)}<br><small class="note">${esc(e.extra)}</small></td></tr>`).join('')}</tbody></table></div><button class="btn btn-outline btn-sm" style="margin-top:10px" data-clr>Günlüğü temizle</button>` : '<p class="note">Kayıtlı hata yok.</p>'}</div>`;
+  el.querySelector('[data-clr]')?.addEventListener('click', () => { localStorage.removeItem('catflix.errlog'); free(el); });
 }

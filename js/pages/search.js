@@ -1,13 +1,17 @@
+import { store } from '../core/store.js';
 // Gelişmiş arama: ad, oyuncu, yönetmen, tür, yıl, ülke, puan — anlık sonuçlar
 import { tmdb, list, norm, genres, profileImg } from '../core/tmdb.js';
 import { esc, icon, debounce, lazy, countryName } from '../core/utils.js';
 import { gridHTML, bindCards, isKids, emptyState } from '../ui/components.js';
 import { catalogItems } from './home.js';
+import { hasKey } from '../core/tmdb.js';
+import { library, kidsFilter } from '../core/library.js';
 
 const COUNTRIES = ['TR', 'US', 'GB', 'FR', 'DE', 'IT', 'ES', 'KR', 'JP', 'IN', 'CN', 'RU', 'SE', 'DK', 'MX', 'BR', 'CA', 'AU'];
 
 export async function render(view, _p, query) {
   bindCards(view);
+  if (!hasKey()) return localSearch(view, query);
   const g = await genres();
   const kids = isKids();
   const st = { q: query.q || '', type: query.tip || 'all', genre: query.tur || '', year: query.yil || '', country: query.ulke || '', rating: query.puan || '', sort: query.sirala || 'popularity.desc', person: null };
@@ -104,6 +108,32 @@ export async function render(view, _p, query) {
   view.querySelector('[data-clear]').onclick = () => { input.value = ''; st.q = ''; run(); input.focus(); };
   view.querySelector('[data-types]').onclick = (e) => { const b = e.target.closest('[data-type]'); if (!b) return; st.type = b.dataset.type; view.querySelectorAll('[data-type]').forEach((x) => x.classList.toggle('active', x === b)); run(); };
   view.querySelectorAll('[data-f]').forEach((s) => (s.onchange = () => { st[s.dataset.f] = s.value; run(); }));
+  run();
+  setTimeout(() => input.focus(), 80);
+}
+
+// Anahtarsız arama: izlenebilir kütüphanede (filmler, diziler, Türk yapımları, belgeseller, kanallar)
+async function localSearch(view, query) {
+  const lib = await library();
+  const all = kidsFilter([...lib.films, ...lib.series, ...Object.values(lib.youtube).flatMap((c) => c.items), ...lib.medias]);
+  const chans = lib.live;
+  view.innerHTML = `<div class="page">
+    <div class="search-bar">${icon('search')}<input type="search" data-q placeholder="Film, dizi, belgesel veya kanal ara…" value="${esc(query.q || '')}" autocomplete="off" aria-label="Ara"></div>
+    <div data-res></div></div>`;
+  const input = view.querySelector('[data-q]'), res = view.querySelector('[data-res]');
+  const norm = (x) => (x || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  const run = () => {
+    const q = norm(input.value.trim());
+    history.replaceState(null, '', '#/ara' + (input.value.trim() ? '?q=' + encodeURIComponent(input.value.trim()) : ''));
+    if (q.length < 2) { res.innerHTML = '<p class="note">En az 2 harf yaz. Arama, CATFLIX\'te izlenebilen tüm içeriklerde yapılır.</p>'; return; }
+    const hit = all.filter((x) => norm(x.title).includes(q) || norm(x.original).includes(q) || (x.cast || []).some((c) => norm(c).includes(q))).slice(0, 120);
+    const ch = store.profile?.kids ? [] : chans.filter((c) => norm(c.n).includes(q)).slice(0, 24);
+    res.innerHTML = (hit.length ? `<h3 class="section-title">İzlenebilir içerikler <span class="note">(${hit.length})</span></h3><div class="grid">${gridHTML(hit.filter((x) => x.type === 'vod'))}</div>${hit.some((x) => x.type !== 'vod') ? `<div class="grid wide" style="margin-top:18px">${gridHTML(hit.filter((x) => x.type !== 'vod'), { wide: true })}</div>` : ''}` : '')
+      + (ch.length ? `<h3 class="section-title">Canlı TV kanalları</h3><div class="people-grid">${ch.map((c) => `<a class="person-result" href="#/oynat/live/${encodeURIComponent(c.id)}">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="object-fit:contain;background:#1b1b22" referrerpolicy="no-referrer">` : '<div class="ph"></div>'}<div><b>${esc(c.n)}</b><br><small class="note">${esc(c.g)}</small></div></a>`).join('')}</div>` : '')
+      || emptyState('search', 'Sonuç bulunamadı', 'Farklı bir kelime dene.');
+    lazy(res);
+  };
+  input.oninput = debounce(run, 220);
   run();
   setTimeout(() => input.focus(), 80);
 }

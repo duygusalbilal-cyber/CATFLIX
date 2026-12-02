@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+"""
+CATFLIX katalog derleyici — GitHub Actions'ta düzenli çalışır, sonuçları data/ klasörüne yazar.
+
+Üretilen dosyalar (site bunları aynı alan adından okur, tarayıcıda API anahtarı gerekmez):
+  data/vod.json      Kamu malı / Creative Commons film ve diziler (Internet Archive, dearbulut/iptv kataloğu)
+  data/media.json    Açık lisanslı belgesel ve medya (Nexonic open media listesi)
+  data/live.json     Türkiye ve Türkçe canlı TV — 3 M3U kaynağı birleştirilir, yinelenenler tek kanalda toplanır,
+                     her yayın için sağlık durumu ve çözünürlük işaretlenir, çalışmayanlar elenir
+  data/epg.json      Yayın akışı (şimdi / sonra), önümüzdeki 30 saat
+  data/youtube.json  Resmî YouTube kanallarından tam filmler / bölümler (süre ve kanal doğrulamalı)
+  data/report.json   Derleme raporu (hangi kaynak çalıştı, kaç kayıt, uyarılar)
+
+Gizli anahtarlar (isteğe bağlı) GitHub Secrets'tan gelir, siteye/koda yazılmaz:
+  TMDB_KEY  → kamu malı filmlerin Türkçe adı, özeti, afişi, puanı ve oyuncuları
+"""
+import gzip, json, os, re, subprocess, sys, time, hashlib, unicodedata
+import urllib.request, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'data')
+os.makedirs(OUT, exist_ok=True)
+UA = 'Mozilla/5.0 (CATFLIX catalog builder; +https://github.com/duygusalbilal-cyber/CATFLIX)'
+# Yerel test: {"url": "/yerel/dosya"} eşlemesi
+LOCAL = json.loads(os.environ.get('CATFLIX_LOCAL_MAP', '{}'))
+REPORT = {'generated': None, 'sources': {}, 'warnings': []}
+
+LIVE_SOURCES = [
+    {'id': 'dearbulut-tr', 'name': 'Türkiye TV', 'by': 'IPTV Nexus (dearbulut)', 'url': 'https://dearbulut.github.io/iptv/playlists/country/tr.m3u'},
+    {'id': 'nexonic-tr', 'name': 'Nexonic Türkiye', 'by': 'Nexonic IPTV', 'url': 'https://nexonic-technologies.github.io/nexonic-iptv/playlists/countries/tr.m3u'},
+    {'id': 'iptvorg-tur', 'name': 'Türkçe Kanallar', 'by': 'iptv-org', 'url': 'https://iptv-org.github.io/iptv/languages/tur.m3u'},
+]
+VOD_CATALOG = 'https://raw.githubusercontent.com/dearbulut/iptv/state/vod/catalog.json'
+VOD_M3U = {'movies': 'https://dearbulut.github.io/iptv/playlists/vod/movies.m3u', 'series': 'https://dearbulut.github.io/iptv/playlists/vod/series.m3u'}
+HEALTH = 'https://raw.githubusercontent.com/dearbulut/iptv/state/health.json'
+EPG_FALLBACK = 'https://raw.githubusercontent.com/dearbulut/iptv/state/epg/tvplus-com-tr.xml.gz'
+MEDIA = 'https://nexonic-technologies.github.io/nexonic-iptv/playlists/media/all.m3u'
+
+
+def log(*a):
+    print('[catflix]', *a, flush=True)
+
+
+def warn(msg):
+    log('UYARI:', msg)
+    REPORT['warnings'].append(msg)
+
+
+def fetch(url, binary=False, timeout=60, tries=3):
+    if url in LOCAL:
+        with open(LOCAL[url], 'rb') as f:
+            b = f.read()
+        return b if binary else b.decode('utf-8', 'replace')
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'identity'})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                b = r.read()
+            return b if binary else b.decode('utf-8', 'replace')
+        except Exception as e:  # noqa
+            last = e
+            time.sleep(2 * (i + 1))
+    raise RuntimeError(f'{url}: {last}')
+
+
+def write(name, obj):
+    p = os.path.join(OUT, name)
+    with open(p, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+    log(f'{name}: {os.path.getsize(p) // 1024} KB')
+
+
+def norm_name(s):
+    s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower()
+    s = re.sub(r'\b(hd|fhd|uhd|sd|4k|tv|tr|turkiye|turkey|canli|live)\b', ' ', s)
+    return re.sub(r'[^a-z0-9]+', '', s)
+
+
+# ---------------------------------------------------------------- M3U
+ATTR = re.compile(r'([\w-]+)="([^"]*)"')
+
+
+def parse_m3u(text):
+    out, cur, header = [], None, {}
+    lines = text.replace('\r', '').split('\n')
+    if lines and lines[0].startswith('#EXTM3U'):
+        header = {k.lower(): v for k, v in ATTR.findall(lines[0])}
+    for raw in lines:
+        l = raw.strip()
+        if not l:
+            continue
+        if l.startswith('#EXTINF'):
+            q, cut = False, len(l)
+            for i, ch in enumerate(l):
+                if ch == '"':
+                    q = not q
+                elif ch == ',' and not q:
+                    cut = i
+                    break
+            m = re.match(r'#EXTINF:\s*(-?\d+(?:\.\d+)?)', l)
+            cur = {'attrs': {k.lower(): v for k, v in ATTR.findall(l[:cut])}, 'name': l[cut + 1:].strip(), 'dur': float(m.group(1)) if m else -1}
+        elif l.startswith('#EXTGRP:') and cur is not None:
+            cur['attrs'].setdefault('group-title', l[8:].strip())
+        elif not l.startswith('#'):
+            c = cur or {'attrs': {}, 'name': '', 'dur': -1}
+            c['url'] = l
+            out.append(c)
+            cur = None
+    return header, out
+
+
+GROUP_TR = {
+    'general': 'Genel', 'news': 'Haber', 'sports': 'Spor', 'movies': 'Film', 'series': 'Dizi', 'music': 'Müzik', 'kids': 'Çocuk',
+    'documentary': 'Belgesel', 'entertainment': 'Eğlence', 'religious': 'Dini', 'education': 'Eğitim', 'business': 'Ekonomi',
+    'cooking': 'Yemek', 'travel': 'Gezi', 'lifestyle': 'Yaşam', 'culture': 'Kültür', 'comedy': 'Komedi', 'animation': 'Animasyon',
+    'classic': 'Klasik', 'family': 'Aile', 'legislative': 'Meclis', 'outdoor': 'Doğa', 'science': 'Bilim', 'shop': 'Alışveriş',
+    'weather': 'Hava Durumu', 'auto': 'Otomobil', 'relax': 'Rahatlama', 'undefined': 'Diğer', 'other': 'Diğer', 'local': 'Yerel',
+    'public': 'Kamu', 'regional': 'Bölgesel',
+}
+
+
+def group_tr(g):
+    g = (g or '').split(';')[0].strip()
+    return GROUP_TR.get(g.lower(), g or 'Diğer')
+
+
+def build_live():
+    health = {}
+    try:
+        for h in json.loads(fetch(HEALTH, timeout=120)):
+            health[h['url']] = h
+        REPORT['sources']['health'] = len(health)
+    except Exception as e:
+        warn(f'Sağlık verisi alınamadı: {e}')
+    channels, by_key, tvg_urls = [], {}, []
+    for src in LIVE_SOURCES:
+        try:
+            header, items = parse_m3u(fetch(src['url']))
+            if header.get('x-tvg-url') or header.get('url-tvg'):
+                tvg_urls.append(header.get('x-tvg-url') or header.get('url-tvg'))
+        except Exception as e:
+            warn(f"{src['name']} alınamadı: {e}")
+            REPORT['sources'][src['id']] = 0
+            continue
+        REPORT['sources'][src['id']] = len(items)
+        src['count'] = len(items)
+        for it in items:
+            a = it['attrs']
+            url = it['url']
+            if not re.match(r'^https?://', url):
+                continue
+            tvg = a.get('tvg-id', '').split('@')[0]
+            name = re.sub(r'\s*\((\d{3,4}p|geo-blocked|not 24/7)\)', '', it['name'] or a.get('tvg-name', ''), flags=re.I).strip()
+            key = tvg.lower() if tvg else 'n:' + norm_name(name)
+            if not key or key == 'n:':
+                continue
+            h = health.get(url, {})
+            st = h.get('status') or 'unknown'
+            if st in ('offline', 'error', 'timeout') and (h.get('failures') or 0) >= 2:
+                continue  # sürekli bozuk: yayınlanmaz
+            res = (h.get('media') or {}).get('resolution') or (re.search(r'\((\d{3,4}p)\)', it['name'] or '') or [None, None])[1]
+            stream = {'u': url, 's': src['id'], 'st': st, 'r': res, 'l': h.get('latency_ms')}
+            if 'http-referrer' in a:
+                stream['ref'] = a['http-referrer']
+            ch = by_key.get(key)
+            if not ch:
+                ch = {'id': tvg or key, 'n': name, 'logo': a.get('tvg-logo', ''), 'g': group_tr(a.get('group-title')),
+                      'lang': a.get('tvg-language', ''), 'src': [], 'st': []}
+                by_key[key] = ch
+                channels.append(ch)
+            if src['id'] not in ch['src']:
+                ch['src'].append(src['id'])
+            if not ch['logo'] and a.get('tvg-logo'):
+                ch['logo'] = a['tvg-logo']
+            if all(s['u'] != url for s in ch['st']):
+                ch['st'].append(stream)
+    rank = {'online': 0, 'unknown': 1, 'blocked': 2, 'timeout': 3, 'error': 4, 'offline': 5}
+    for ch in channels:
+        # https yayınlar önce (GitHub Pages https olduğundan tarayıcı http yayınları engeller)
+        ch['st'].sort(key=lambda s: (not s['u'].startswith('https://'), rank.get(s['st'], 9), s.get('l') or 9999))
+        secure = [s for s in ch['st'] if s['u'].startswith('https://')]
+        best = secure[0]['st'] if secure else 'insecure'
+        ch['ok'] = best == 'online'
+        ch['geo'] = best == 'blocked'
+        if not secure:
+            ch['http'] = 1
+    channels.sort(key=lambda c: (not c['ok'], c['n'].lower()))
+    write('live.json', {'generated': now_iso(), 'sources': [{k: s.get(k) for k in ('id', 'name', 'by', 'url', 'count')} for s in LIVE_SOURCES], 'channels': channels})
+    return channels, tvg_urls
+
+
+# ---------------------------------------------------------------- EPG
+def build_epg(channels, tvg_urls):
+    ids = {c['id'] for c in channels}
+    ids |= {c['id'] + '@SD' for c in channels} | {c['id'] + '@HD' for c in channels}
+    data = None
+    for u in tvg_urls + [EPG_FALLBACK]:
+        try:
+            b = fetch(u, binary=True, timeout=120)
+            data = gzip.decompress(b).decode('utf-8', 'replace') if b[:2] == b'\x1f\x8b' else b.decode('utf-8', 'replace')
+            REPORT['sources']['epg'] = u
+            break
+        except Exception as e:
+            warn(f'EPG alınamadı ({u}): {e}')
+    if not data:
+        write('epg.json', {'generated': now_iso(), 'ch': {}})
+        return
+    now = datetime.now(timezone.utc)
+    lo, hi = now - timedelta(hours=3), now + timedelta(hours=30)
+    out = {}
+    for m in re.finditer(r'<programme start="([^"]+)" stop="([^"]+)" channel="([^"]+)"[^>]*>(.*?)</programme>', data, re.S):
+        cid = m.group(3).split('@')[0]
+        if cid not in ids and m.group(3) not in ids:
+            continue
+        try:
+            st = datetime.strptime(m.group(1)[:20].strip(), '%Y%m%d%H%M%S %z')
+            sp = datetime.strptime(m.group(2)[:20].strip(), '%Y%m%d%H%M%S %z')
+        except ValueError:
+            continue
+        if sp < lo or st > hi:
+            continue
+        body = m.group(4)
+        t = re.search(r'<title[^>]*>(.*?)</title>', body, re.S)
+        c = re.search(r'<category[^>]*>(.*?)</category>', body, re.S)
+        d = re.search(r'<desc[^>]*>(.*?)</desc>', body, re.S)
+        out.setdefault(cid, []).append([int(st.timestamp()), int(sp.timestamp()), unesc(t.group(1)) if t else '', unesc(c.group(1)) if c else '', unesc(d.group(1))[:220] if d else ''])
+    for v in out.values():
+        v.sort()
+    REPORT['sources']['epg_channels'] = len(out)
+    write('epg.json', {'generated': now_iso(), 'ch': out})
+
+
+def unesc(s):
+    return (s or '').replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"').replace('&#39;', "'").strip()
+
+
+# ---------------------------------------------------------------- VOD (kamu malı / CC)
+GENRES = [  # öncelik sırası: bir film tek bir ana kategoriye atanır (tekrarı önler)
+    ('animasyon', 'Animasyon', ['animation', 'cartoon', 'cartoons', 'classic cartoon', 'betty boop', 'popeye', 'felix', 'fleischer studios', 'anime']),
+    ('korku', 'Korku', ['horror', 'zombie', 'vampire', 'monster']),
+    ('bilimkurgu', 'Bilim Kurgu', ['sci-fi', 'science fiction', 'sci fi', 'scifi', 'space', 'alien']),
+    ('gerilim', 'Gerilim', ['thriller', 'suspense']),
+    ('polisiye', 'Polisiye', ['mystery', 'crime', 'film noir', 'noir', 'film-noir', 'detective', 'murder', 'sherlock holmes', 'dragnet', 'gangster']),
+    ('savas', 'Savaş', ['war', 'wwii', 'world war ii', 'world war', 'military']),
+    ('western', 'Western', ['western', 'cowboy', 'john wayne']),
+    ('aksiyon', 'Aksiyon', ['action', 'martial arts', 'kung fu']),
+    ('macera', 'Macera', ['adventure', 'jungle', 'pirate', 'tarzan']),
+    ('fantastik', 'Fantastik', ['fantasy', 'fairy tale', 'magic']),
+    ('romantik', 'Romantik', ['romance', 'romantic', 'love']),
+    ('komedi', 'Komedi', ['comedy', 'humor', 'humour', 'charlie chaplin', 'buster keaton', 'laurel and hardy', 'three stooges']),
+    ('muzikal', 'Müzikal', ['musical', 'music']),
+    ('tarihi', 'Tarihî', ['history', 'historical', 'biography', 'epic']),
+    ('aile', 'Aile', ['family', 'children', 'kids']),
+    ('dram', 'Dram', ['drama', 'melodrama']),
+    ('sessiz', 'Sessiz Sinema', ['silent', 'silents', 'silent film']),
+]
+CAT_FALLBACK = {'Animation': 'animasyon', 'Sci-Fi & Horror': 'korku', 'Film Noir': 'polisiye', 'Comedy': 'komedi', 'Silent Films': 'sessiz', 'Open Movies': 'animasyon', 'Classic TV': 'dram'}
+
+
+def classify(m):
+    tags = {t.lower().strip() for t in (m.get('tags') or [])}
+    text = ' '.join(tags)
+    found = []
+    for key, _, words in GENRES:
+        if any(w in tags or (len(w) > 5 and w in text) for w in words):
+            found.append(key)
+    for c in m.get('categories') or []:
+        if c in CAT_FALLBACK and CAT_FALLBACK[c] not in found:
+            found.append(CAT_FALLBACK[c])
+    return found or ['dram']
+
+
+def build_vod(tmdb_key):
+    try:
+        cat = json.loads(fetch(VOD_CATALOG, timeout=120))
+    except Exception as e:
+        warn(f'VOD kataloğu alınamadı: {e}')
+        return
+    seen_titles = set()
+    films, series = [], []
+
+    def base(m):
+        d = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', m.get('description') or '')).strip()
+        d = re.sub(r'You can find more information.*$', '', d).strip()
+        o = {'id': m['id'], 't': m.get('title') or m['id'], 'y': m.get('year'), 'd': d[:300], 'lic': (m.get('license') or {}).get('label') or '',
+             'g': classify(m), 'n': m.get('number') or 0}
+        # Varsayılan archive.org afiş/kaynak adresleri istemcide üretilir; farklıysa saklanır
+        if (m.get('poster') or '') != f"https://archive.org/services/img/{m['id']}":
+            o['p'] = m.get('poster') or ''
+        if (m.get('source_url') or '') != f"https://archive.org/details/{m['id']}":
+            o['src'] = m.get('source_url') or ''
+        if m.get('language'):
+            o['lang'] = m['language']
+        return o
+
+    for m in cat.get('movies') or []:
+        r = m.get('runtime') or 0
+        if not m.get('url') or (r and r < 60):  # 1 dakikadan kısa / hatalı kayıtlar elenir
+            continue
+        key = (norm_name(m.get('title')), m.get('year'))
+        if key in seen_titles:
+            continue
+        seen_titles.add(key)
+        f = base(m)
+        f.update({'u': m['url'], 'r': r})
+        if r and r < 40 * 60 and 'animasyon' not in f['g']:
+            f['short'] = 1
+        films.append(f)
+    for s in cat.get('series') or []:
+        eps = [{'e': e.get('episode') or i + 1, 's': e.get('season') or 1, 't': e.get('title') or f'Bölüm {i + 1}', 'u': e['url'], 'r': e.get('runtime') or 0}
+               for i, e in enumerate(s.get('episodes') or []) if e.get('url') and (e.get('runtime') or 120) >= 60]
+        if not eps:
+            continue
+        key = (norm_name(s.get('title')), s.get('year'))
+        if key in seen_titles:
+            continue
+        seen_titles.add(key)
+        b = base(s)
+        b['eps'] = eps
+        if 'Classic TV' in (s.get('categories') or []):
+            b['tv'] = 1
+        series.append(b)
+    REPORT['sources']['vod_films'] = len(films)
+    REPORT['sources']['vod_series'] = len(series)
+    if tmdb_key:
+        enrich_tmdb(tmdb_key, films + series)
+    write('vod.json', {'generated': now_iso(), 'source': 'Internet Archive (dearbulut/iptv VOD kataloğu)', 'genres': [[k, l] for k, l, _ in GENRES], 'films': films, 'series': series})
+
+
+def tmdb_get(key, path, **params):
+    q = dict(params, language='tr-TR')
+    headers = {'User-Agent': UA}
+    if len(key) > 60:
+        headers['Authorization'] = 'Bearer ' + key
+    else:
+        q['api_key'] = key
+    req = urllib.request.Request(f'https://api.themoviedb.org/3{path}?{urllib.parse.urlencode(q)}', headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read())
+
+
+def enrich_tmdb(key, items):
+    """Kamu malı filmler için Türkçe ad/özet, afiş, TMDB puanı ve oyuncular (yalnızca bilgi; yayın kaynağı değişmez)."""
+    cache_p = os.path.join(OUT, 'tmdb-cache.json')
+    cache = json.load(open(cache_p)) if os.path.exists(cache_p) else {}
+
+    def one(it):
+        ck = f"{it['t']}|{it.get('y')}"
+        if ck in cache:
+            return it, cache[ck]
+        try:
+            kind = 'tv' if it.get('eps') and it.get('tv') else 'movie'
+            res = tmdb_get(key, f'/search/{kind}', query=re.sub(r'\(.*?\)', '', it['t']).strip(), **({'year': it['y']} if it.get('y') and kind == 'movie' else {}))
+            hit = None
+            for r in res.get('results', [])[:5]:
+                ry = (r.get('release_date') or r.get('first_air_date') or '')[:4]
+                if not it.get('y') or not ry or abs(int(ry) - int(it['y'])) <= 1:
+                    hit = r
+                    break
+            if not hit:
+                return it, None
+            det = tmdb_get(key, f"/{kind}/{hit['id']}", append_to_response='credits')
+            info = {'tid': hit['id'], 'k': kind, 'tt': det.get('title') or det.get('name'), 'ov': det.get('overview') or '', 'pp': det.get('poster_path'),
+                    'bp': det.get('backdrop_path'), 'v': round(det.get('vote_average') or 0, 1), 'vc': det.get('vote_count') or 0,
+                    'cast': [c['name'] for c in (det.get('credits') or {}).get('cast', [])[:6]],
+                    'dir': [c['name'] for c in (det.get('credits') or {}).get('crew', []) if c.get('job') == 'Director'][:2]}
+            return it, info
+        except Exception:
+            return it, None
+
+    with ThreadPoolExecutor(8) as ex:
+        for it, info in ex.map(one, items):
+            cache[f"{it['t']}|{it.get('y')}"] = info
+            if info:
+                it['tm'] = info
+    with open(cache_p, 'w') as f:
+        json.dump(cache, f, ensure_ascii=False)
+    REPORT['sources']['tmdb_enriched'] = sum(1 for i in items if i.get('tm'))
+
+
+# ---------------------------------------------------------------- Açık medya / belgesel
+def build_media():
+    try:
+        _, items = parse_m3u(fetch(MEDIA, timeout=120))
+    except Exception as e:
+        warn(f'Medya listesi alınamadı: {e}')
+        return
+    out, seen = [], set()
+    for it in items:
+        a = it['attrs']
+        d = it['dur']
+        if d and 0 < d < 600:  # 10 dakikadan kısa klipler belgesel rafına alınmaz
+            continue
+        if 'silent' in (a.get('group-title') or '').lower():
+            continue  # sessiz filmler zaten film kataloğunda
+        key = norm_name(it['name'])
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append({'id': hashlib.md5(it['url'].encode()).hexdigest()[:12], 't': re.sub(r'^\W+|\W+$', '', it['name'].replace('"', '')).strip(),
+                    'c': (a.get('group-title') or '').replace('Open media · ', ''), 'r': int(d) if d and d > 0 else 0, 'u': it['url'],
+                    'lic': a.get('x-licence', ''), 'by': a.get('x-author', ''), 'src': a.get('x-source', ''), 'p': a.get('tvg-logo', '')})
+    REPORT['sources']['media'] = len(out)
+    write('media.json', {'generated': now_iso(), 'source': 'Nexonic IPTV açık medya', 'items': out})
+
+
+# ---------------------------------------------------------------- YouTube (resmî kanallar)
+def build_youtube():
+    cfg = json.load(open(os.path.join(ROOT, 'tools', 'youtube_sources.json'), encoding='utf-8'))
+    try:
+        subprocess.run(['yt-dlp', '--version'], check=True, capture_output=True)
+    except Exception:
+        warn('yt-dlp bulunamadı; YouTube listesi güncellenmedi')
+        return
+    prev = {}
+    pp = os.path.join(OUT, 'youtube.json')
+    if os.path.exists(pp):
+        try:
+            prev = json.load(open(pp)).get('collections', {})
+        except Exception:
+            pass
+    seen, out = set(), {}
+    for col in cfg['collections']:
+        got = None
+        for url in col['urls']:
+            try:
+                r = subprocess.run(['yt-dlp', '--flat-playlist', '-J', '--playlist-end', str(col.get('max', 400)), '--no-warnings', url],
+                                   capture_output=True, text=True, timeout=300)
+                if r.returncode != 0:
+                    warn(f"{col['name']}: {url} okunamadı ({r.stderr.strip()[-160:]})")
+                    continue
+                j = json.loads(r.stdout)
+            except Exception as e:
+                warn(f"{col['name']}: {url} hata {e}")
+                continue
+            followers = j.get('channel_follower_count') or 0
+            uploader = j.get('channel') or j.get('uploader') or ''
+            if followers and followers < col.get('min_followers', 50000):
+                warn(f"{col['name']}: {url} reddedildi — {uploader} ({followers} abone) resmî kanal eşiğinin altında")
+                continue
+            if col.get('name_match') and not re.search(col['name_match'], uploader, re.I):
+                warn(f"{col['name']}: {url} reddedildi — kanal adı '{uploader}' beklenenle eşleşmiyor")
+                continue
+            got = (j, uploader, followers, url)
+            break
+        if not got:
+            if col['id'] in prev:
+                out[col['id']] = prev[col['id']]
+                warn(f"{col['name']}: önceki liste korundu")
+            continue
+        j, uploader, followers, url = got
+        inc = re.compile(col['include'], re.I) if col.get('include') else None
+        exc = re.compile(col.get('exclude') or cfg['default_exclude'], re.I)
+        vids = []
+        for e in j.get('entries') or []:
+            vid, title, dur = e.get('id'), e.get('title') or '', e.get('duration') or 0
+            if not vid or vid in seen or title in ('[Private video]', '[Deleted video]'):
+                continue
+            if dur and dur < col.get('min_duration', 600):
+                continue  # kısa klip, fragman veya hatalı yükleme
+            if not dur and col.get('require_duration', True):
+                continue
+            if exc.search(title) or (inc and not inc.search(title)):
+                continue
+            seen.add(vid)
+            vids.append({'id': vid, 't': title, 'd': int(dur), 'v': e.get('view_count') or 0})
+        out[col['id']] = {'name': col['name'], 'channel': uploader, 'followers': followers, 'url': url, 'cat': col['cat'], 'kind': col['kind'],
+                          'kids': col.get('kids', False), 'desc': col.get('desc', ''), 'videos': vids}
+        REPORT['sources'][f"yt:{col['id']}"] = len(vids)
+        log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
+    write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})
+
+
+def now_iso():
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def main():
+    only = set(sys.argv[1:])
+    REPORT['generated'] = now_iso()
+    tmdb_key = os.environ.get('TMDB_KEY', '').strip()
+    if not only or 'live' in only:
+        ch, tvg = build_live()
+        build_epg(ch, tvg)
+    if not only or 'vod' in only:
+        build_vod(tmdb_key)
+    if not only or 'media' in only:
+        build_media()
+    if not only or 'youtube' in only:
+        build_youtube()
+    write('report.json', REPORT)
+
+
+if __name__ == '__main__':
+    main()

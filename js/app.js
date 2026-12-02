@@ -12,8 +12,13 @@ const footer = $('#footer');
 // ---------- Yönlendirme tablosu ----------
 const routes = [
   [/^\/?$/, 'home'],
-  [/^\/filmler$/, 'browse', () => ({ kind: 'movie' })],
-  [/^\/diziler$/, 'browse', () => ({ kind: 'tv' })],
+  [/^\/filmler$/, 'library', () => ({ kind: 'films' })],
+  [/^\/diziler$/, 'library', () => ({ kind: 'series' })],
+  [/^\/belgesel$/, 'library', () => ({ kind: 'docs' })],
+  [/^\/kesfet\/filmler$/, 'browse', () => ({ kind: 'movie' })],
+  [/^\/kesfet\/diziler$/, 'browse', () => ({ kind: 'tv' })],
+  [/^\/f\/([^/]+)$/, 'vod', (m) => ({ id: decodeURIComponent(m[1]) })],
+  [/^\/oynat\/(vod|media|live)\/([^/]+)(?:\/(\d+)(?:\/(\d+))?)?$/, 'play', (m) => ({ kind: m[1], id: decodeURIComponent(m[2]), ep: m[3], season: m[4] })],
   [/^\/kategori\/([\w-]+)$/, 'browse', (m) => ({ row: m[1] })],
   [/^\/tur\/(movie|tv)\/(\d+)$/, 'browse', (m) => ({ kind: m[1], genre: m[2] })],
   [/^\/turk$/, 'turkish'],
@@ -38,8 +43,8 @@ const routes = [
   [/^\/ucretsiz(?:\/([\w-]+))?$/, 'free', (m) => ({ cat: m[1] })],
   [/^\/yt\/([\w-]+)\/([\w-]+)$/, 'ytwatch', (m) => ({ col: m[1], vid: m[2] })],
 ];
-const NEEDS_KEY = new Set(['home', 'browse', 'turkish', 'upcoming', 'search', 'person']);
-const NO_CHROME = new Set(['profiles', 'watch', 'ytwatch']);
+const NEEDS_KEY = new Set(['browse', 'turkish', 'upcoming', 'person']);
+const NO_CHROME = new Set(['profiles', 'watch', 'ytwatch', 'play']);
 
 let cleanup = null;
 let navToken = 0;
@@ -68,8 +73,7 @@ async function router() {
   footer.classList.toggle('hidden', !chrome || page === 'auth');
   updateNav(path);
   if (page === 'setup' && !store.user?.isAdmin) page = 'notfound';
-  if (page === 'home' && !hasKey()) page = 'free';
-  if (NEEDS_KEY.has(page) && !hasKey()) page = store.user?.isAdmin ? 'setup' : 'free';
+  if (NEEDS_KEY.has(page) && !hasKey()) page = store.user?.isAdmin ? 'setup' : 'unavailable';
   view.innerHTML = '';
   view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
   if (!query.keepScroll) window.scrollTo(0, 0);
@@ -89,18 +93,18 @@ async function router() {
 // ---------- Üst menü ----------
 const NAV = [
   ['#/', 'Ana Sayfa', /^\/?$/],
-  ['#/ucretsiz', 'Ücretsiz İzle', /^\/ucretsiz/],
-  ['#/filmler', 'Filmler', /^\/filmler/],
+  ['#/filmler', 'Filmler', /^\/filmler|^\/f\//],
   ['#/diziler', 'Diziler', /^\/diziler/],
-  ['#/turk', 'Türk Yapımları', /^\/turk/],
-  ['#/vizyon', 'Vizyon Takvimi', /^\/vizyon/],
+  ['#/ucretsiz', 'Türk Yapımları', /^\/ucretsiz|^\/yt/],
+  ['#/belgesel', 'Belgeseller', /^\/belgesel/],
   ['#/canli-tv', 'Canlı TV', /^\/canli-tv/],
   ['#/listem', 'Listem', /^\/listem/],
+  ['#/kesfet/filmler', 'Keşfet', /^\/kesfet|^\/vizyon|^\/film\/|^\/dizi\//, 'key'],
 ];
 const TABS = [
   ['#/', 'Ana Sayfa', 'home', /^\/?$/],
-  ['#/ucretsiz', 'İzle', 'play', /^\/ucretsiz|^\/yt/],
-  ['#/ara', 'Ara', 'search', /^\/ara/],
+  ['#/filmler', 'Filmler', 'film', /^\/filmler|^\/f\//],
+  ['#/ucretsiz', 'Türkçe', 'play', /^\/ucretsiz|^\/yt|^\/diziler|^\/belgesel/],
   ['#/canli-tv', 'Canlı TV', 'live', /^\/canli-tv/],
   ['#/listem', 'Listem', 'bookmark', /^\/listem/],
 ];
@@ -109,24 +113,24 @@ function renderChrome() {
   const p = store.profile;
   const kids = p?.kids;
   const keyless = !hasKey();
-  let nav = kids ? NAV.filter(([h]) => ['#/', '#/ucretsiz', '#/filmler', '#/diziler', '#/listem'].includes(h)) : NAV;
-  if (keyless) nav = nav.filter(([h]) => ['#/', '#/ucretsiz', '#/canli-tv', '#/listem'].includes(h)).filter(([h]) => h !== '#/ucretsiz');
+  let nav = NAV.filter((n) => n[3] !== 'key' || !keyless);
+  if (kids) nav = nav.filter(([h]) => ['#/', '#/ucretsiz', '#/filmler', '#/listem'].includes(h));
   topbar.innerHTML = `
     <a class="logo" href="#/" aria-label="CATFLIX ana sayfa"><img src="assets/logo-mark.png" alt=""><span class="brand-word"><b>CAT</b><i>FLIX</i></span></a>
     <nav class="nav-links" aria-label="Ana menü">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
     <div class="topbar-right">
-      ${keyless ? '' : `<a class="icon-btn desk-only" href="#/ara" aria-label="Ara">${icon('search')}</a>`}
+      <a class="icon-btn" href="#/ara" aria-label="Ara">${icon('search')}</a>
       ${store.user ? `<div style="position:relative"><button class="icon-btn" data-bell aria-label="Bildirimler">${icon('bell')}<span class="badge-dot hidden" data-count></span></button></div>` : ''}
       ${store.user && p ? `<div style="position:relative"><button class="profile-btn" data-prof aria-label="Profil menüsü"><img class="avatar" src="${esc(avatarSrc(p.avatar))}" alt=""><span class="desk-only">${icon('chevD').replace('<svg', '<svg style="width:16px;height:16px"')}</span></button></div>`
         : store.user ? '' : `<a class="btn btn-red btn-sm" href="#/giris">Giriş Yap</a>`}
     </div>`;
-  tabbar.innerHTML = (kids ? TABS.filter(([h]) => !['#/vizyon', '#/canli-tv'].includes(h)) : TABS).filter(([h]) => !(keyless && ['#/ara', '#/ucretsiz'].includes(h))).map(([h, t, ic]) => `<a href="${h}">${icon(ic)}<span>${t}</span></a>`).join('');
+  tabbar.innerHTML = (kids ? TABS.filter(([h]) => h !== '#/canli-tv') : TABS).map(([h, t, ic]) => `<a href="${h}">${icon(ic)}<span>${t}</span></a>`).join('');
   tabbar.style.gridTemplateColumns = `repeat(${tabbar.children.length}, 1fr)`;
   footer.innerHTML = `<div class="footer-grid">
       <div><span class="brand-word"><b>CAT</b><i>FLIX</i></span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>
-      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/diziler">Diziler</a><a href="#/turk">Türk Yapımları</a><a href="#/vizyon">Vizyon Takvimi</a><a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
+      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/diziler">Diziler</a><a href="#/ucretsiz">Türk Yapımları</a><a href="#/belgesel">Belgeseller</a>${keyless ? '' : '<a href="#/vizyon">Vizyon Takvimi</a>'}<a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
     </div>
-    <div class="attrib"><img class="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" onerror="this.remove()"><span>Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. Yayın platformu bilgileri JustWatch tarafından sağlanır.</span></div>
+    <div class="attrib"><img class="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" onerror="this.remove()"><span>Filmler ve diziler: Internet Archive (kamu malı / Creative Commons). Türk yapımları: hak sahiplerinin resmî YouTube kanalları. Canlı TV: yayıncıların ücretsiz yayınları (IPTV Nexus, Nexonic IPTV, iptv-org listeleri). CATFLIX video barındırmaz. Film bilgileri için TMDB API kullanılır; TMDB tarafından onaylanmamıştır.</span></div>
     <p style="margin-top:12px">© ${new Date().getFullYear()} CATFLIX · Tüm hakları saklıdır</p>`;
   bindChrome();
   updateNav((location.hash.slice(1) || '/').split('?')[0]);

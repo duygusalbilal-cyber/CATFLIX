@@ -1,229 +1,203 @@
-// Canlı TV — M3U bağlantılarından kanal çekme, kategoriler, favori kanallar
+// Canlı TV — 3 yerleşik M3U kaynağı (ayrı ayrı), yayın akışı (EPG), yedek yayına geçiş, kendi M3U listelerin
 import { store } from '../core/store.js';
+import { library, loadData } from '../core/library.js';
 import { fetchM3U, parseM3U, groupLabel } from '../player/m3u.js';
 import { openPlayer } from '../player/player.js';
 import { idbGet, idbSet, idbDel } from '../core/idb.js';
-import { esc, icon, html, openModal, toast, confirmDialog, debounce, lazy, uid } from '../core/utils.js';
+import { esc, icon, openModal, toast, confirmDialog, debounce, lazy, uid } from '../core/utils.js';
 import { emptyState } from '../ui/components.js';
 
-const EXAMPLES = [
-  { name: 'Türkiye kanalları (iptv-org)', url: 'https://iptv-org.github.io/iptv/countries/tr.m3u' },
-  { name: 'Haber kanalları (iptv-org)', url: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
-  { name: 'Çocuk kanalları (iptv-org)', url: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
-];
 const PAGE = 120;
-
-// Çalma listeleri: profil (girişliyse) veya misafir (bu cihaz) + yöneticinin genel listeleri
 const G = 'catflix.guestLive';
 const guest = () => { try { return JSON.parse(localStorage.getItem(G)) || { playlists: [], favChannels: [], recent: [] }; } catch { return { playlists: [], favChannels: [], recent: [] }; } };
-const saveGuest = (g) => localStorage.setItem(G, JSON.stringify(g));
 function bag() {
   if (store.profile) { store.profile.playlists ||= []; store.profile.favChannels ||= []; store.profile.recentChannels ||= []; return { playlists: store.profile.playlists, favChannels: store.profile.favChannels, recent: store.profile.recentChannels, save: () => store.touch() }; }
   const g = guest();
-  return { playlists: g.playlists, favChannels: g.favChannels, recent: g.recent, save: () => saveGuest({ playlists: g.playlists, favChannels: g.favChannels, recent: g.recent }) };
+  return { playlists: g.playlists, favChannels: g.favChannels, recent: g.recent, save: () => localStorage.setItem(G, JSON.stringify(g)) };
+}
+
+let epgP;
+const epg = () => (epgP ||= loadData('epg').then((d) => d.ch || {}).catch(() => ({})));
+export function nowNext(map, id) {
+  const l = map[id]; if (!l) return null;
+  const t = Date.now() / 1000;
+  const i = l.findIndex((p) => p[0] <= t && p[1] > t);
+  return i >= 0 ? { now: l[i], next: l[i + 1] || null } : null;
+}
+
+// Bir kanalı oynat (yedek yayınlar ve kanal değiştirme ile)
+export async function playLiveChannel(list, i, { onClose } = {}) {
+  const c = list[i]; if (!c) return null;
+  const B = bag();
+  const r = B.recent, k = r.indexOf(c.id);
+  if (k >= 0) r.splice(k, 1);
+  r.unshift(c.id); r.splice(40); B.save();
+  const map = await epg();
+  let p;
+  const go = (j) => { p.close(); playLiveChannel(list, (j + list.length) % list.length, { onClose }); };
+  const streams = c.st || [];
+  const vodLike = streams[0] && /\.(mp4|mkv|webm|avi|mov)($|\?)/i.test(streams[0].u);
+  p = openPlayer({
+    src: { url: streams[0]?.u, format: 'auto' },
+    alternates: streams.slice(1).map((s) => ({ url: s.u, format: 'auto' })),
+    title: c.n, subtitle: [groupLabel(c.g), c.srcName].filter(Boolean).join(' · '),
+    live: vodLike ? false : 'auto', prefs: store.profile?.prefs || {},
+    episodes: list.slice(Math.max(0, i - 150), i + 150).map((x) => ({ season: 0, episode: list.indexOf(x), title: x.n, available: true })),
+    current: { season: 0, episode: i },
+    onEpisode: (_, j) => go(j), onNext: list.length > 1 ? () => go(i + 1) : null, onPrev: list.length > 1 ? () => go(i - 1) : null,
+    nextLabel: list[i + 1]?.n, epg: () => nowNext(map, c.id),
+    onClose: () => onClose?.(),
+  });
+  return p;
 }
 
 export async function render(view) {
   if (store.profile?.kids) { view.innerHTML = `<div class="page">${emptyState('kid', 'Canlı TV çocuk profillerinde kapalı', 'Bu bölüm yetişkin profilleri için kullanılabilir.')}</div>`; return; }
-  let B = bag();
-  const globals = (store.config.playlists || []).map((p) => ({ ...p, global: true }));
-  let channels = [];
-  let state = { cat: 'all', q: '', shown: PAGE };
+  const B = bag();
+  view.innerHTML = `<div class="page"><div class="grid channels">${'<div class="card channel sk"><div class="poster-wrap"></div></div>'.repeat(18)}</div></div>`;
+  const lib = await library();
+  const map = await epg();
+  const srcName = Object.fromEntries((lib.liveSources || []).map((s) => [s.id, s.name]));
+  const builtIn = lib.live.map((c) => ({ ...c, srcName: c.src.map((s) => srcName[s]).filter(Boolean).join(', ') }));
+  let userCh = [];
+  const st = { tab: 'all', g: '', q: '', onlyOk: true, shown: PAGE };
 
   view.innerHTML = `<div class="page">
-    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px">
       <div><h1 class="page-title"><span class="live-dot" style="vertical-align:middle;margin-right:10px"></span>Canlı TV</h1>
-      <p class="page-sub" style="margin:0">M3U / M3U8 bağlantılarını ekle, kanallar kategorilere göre otomatik ayrılsın.</p></div>
-      <div class="filters" style="margin:0"><button class="btn btn-red btn-sm" data-add>${icon('plus')} M3U Listesi Ekle</button><button class="btn btn-outline btn-sm" data-manage>${icon('list')} Listelerim</button><button class="btn btn-outline btn-sm" data-refresh aria-label="Yenile">${icon('refresh')}</button></div>
+      <p class="page-sub" style="margin:0">${builtIn.length} kanal · yayıncıların ücretsiz sunduğu yayınlar · düzenli sağlık kontrolü ve yedek yayın</p></div>
+      <div class="filters" style="margin:0"><button class="btn btn-outline btn-sm" data-add>${icon('plus')} M3U ekle</button><button class="btn btn-outline btn-sm" data-manage>${icon('list')} Listelerim</button></div>
     </div>
-    <div data-body></div>
+    <div class="chips-scroll" data-tabs style="margin-bottom:10px"></div>
+    <div class="filters" style="margin-bottom:12px">
+      <div class="search-bar" style="flex:1;min-width:200px;margin:0">${icon('search')}<input type="search" data-q placeholder="Kanal ara…" style="height:44px;font-size:15px"></div>
+      <select class="select" data-g aria-label="Kategori"></select>
+      <label class="switch"><input type="checkbox" data-ok checked><span class="sl"></span>Yalnızca çalışanlar</label>
+    </div>
+    <div class="grid channels" data-grid></div>
+    <div style="text-align:center;margin-top:20px" data-more></div>
+    <p class="note" style="margin-top:26px">Kaynaklar: ${(lib.liveSources || []).map((s) => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> (${esc(s.by || '')})`).join(' · ')}. Yayınlar yayıncıların kendi sunucularından oynatılır; bazı kanallar yalnızca belirli ülkelerde açılır ve CATFLIX bölgesel kısıtlamaları aşmaz. ${lib.generated.live ? `Son kontrol: ${new Date(lib.generated.live).toLocaleString('tr')}.` : ''}</p>
   </div>`;
-  const body = view.querySelector('[data-body]');
-  view.querySelector('[data-add]').onclick = () => addDialog();
-  view.querySelector('[data-manage]').onclick = () => manageDialog();
-  view.querySelector('[data-refresh]').onclick = () => loadAll(true);
+  const grid = view.querySelector('[data-grid]');
 
-  async function loadAll(force = false) {
-    const all = [...globals, ...B.playlists].filter((p) => p.enabled !== false);
-    if (!all.length) { channels = []; return draw(); }
-    body.innerHTML = `<div class="grid channels">${'<div class="card channel sk"><div class="poster-wrap"></div></div>'.repeat(18)}</div>`;
-    const errs = [];
-    const res = await Promise.all(all.map(async (p) => {
-      const ck = 'm3u:' + (p.url || p.id);
-      try {
-        let data = !force && (await idbGet(ck));
-        if (!data || (p.url && Date.now() - data.t > 1000 * 60 * 60 * 6)) {
-          if (!p.url) return data?.channels?.map((c) => ({ ...c, pl: p.name })) || [];
-          const parsed = await fetchM3U(p.url);
-          data = { t: Date.now(), channels: parsed.channels };
-          await idbSet(ck, data);
-        }
-        return data.channels.map((c) => ({ ...c, pl: p.name }));
-      } catch (e) {
-        errs.push(`${p.name}: ${e.message}`);
-        const old = await idbGet(ck);
-        return old?.channels?.map((c) => ({ ...c, pl: p.name })) || [];
-      }
-    }));
-    const seen = new Set();
-    channels = res.flat().filter((c) => (seen.has(c.uid) ? false : seen.add(c.uid)));
-    if (errs.length) toast(errs[0], 'err');
-    draw();
-  }
+  const tabs = () => [['all', 'Tüm Kanallar', builtIn.length], ...(lib.liveSources || []).map((s) => [`src:${s.id}`, s.name, builtIn.filter((c) => c.src.includes(s.id)).length]),
+    ['fav', '★ Favoriler', B.favChannels.length], ['recent', 'Son İzlenenler', B.recent.length], ...(userCh.length ? [['user', 'Listelerim', userCh.length]] : [])];
+  const drawTabs = () => {
+    view.querySelector('[data-tabs]').innerHTML = tabs().map(([k, l, n]) => `<button class="chip ${st.tab === k ? 'active' : ''}" data-t="${esc(k)}">${esc(l)} <small style="opacity:.6">${n}</small></button>`).join('');
+  };
+  const pool = () => {
+    if (st.tab === 'user') return userCh;
+    if (st.tab === 'fav') return [...builtIn, ...userCh].filter((c) => B.favChannels.includes(c.id));
+    if (st.tab === 'recent') return B.recent.map((id) => builtIn.find((c) => c.id === id) || userCh.find((c) => c.id === id)).filter(Boolean);
+    if (st.tab.startsWith('src:')) return builtIn.filter((c) => c.src.includes(st.tab.slice(4)));
+    return builtIn;
+  };
+  const filtered = () => {
+    const q = st.q.toLocaleLowerCase('tr');
+    return pool().filter((c) => (!st.onlyOk || c.user || (!c.http && (c.ok || c.geo || c.st?.[0]?.st === 'unknown'))) && (!st.g || c.g === st.g) && (!q || c.n.toLocaleLowerCase('tr').includes(q) || (nowNext(map, c.id)?.now?.[2] || '').toLocaleLowerCase('tr').includes(q)));
+  };
+  const drawGroups = () => {
+    const gs = {}; pool().forEach((c) => { gs[c.g] = (gs[c.g] || 0) + 1; });
+    view.querySelector('[data-g]').innerHTML = `<option value="">Tüm kategoriler</option>${Object.entries(gs).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="${esc(g)}" ${st.g === g ? 'selected' : ''}>${esc(groupLabel(g))} (${n})</option>`).join('')}`;
+  };
+  const drawGrid = () => {
+    const list = filtered();
+    grid.innerHTML = list.slice(0, st.shown).map((c) => {
+      const e = nowNext(map, c.id);
+      const s0 = c.st?.[0] || {};
+      const p = e ? Math.min(100, ((Date.now() / 1000 - e.now[0]) / (e.now[1] - e.now[0])) * 100) : 0;
+      return `<article class="card channel" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${esc(c.n)}">
+        <div class="poster-wrap">${c.logo ? `<img class="poster" data-src="${esc(c.logo)}" alt="${esc(c.n)}" referrerpolicy="no-referrer">` : `<div class="noimg"><span>${esc(c.n.slice(0, 14))}</span></div>`}
+          <button class="fav-star ${B.favChannels.includes(c.id) ? 'on' : ''}" data-fav aria-label="Favori">${icon('star')}</button>
+          <div class="ch-badges">${s0.r ? `<span class="pill res-pill">${esc(s0.r)}</span>` : ''}${c.geo ? '<span class="pill gold" title="Yayıncı yalnızca belirli ülkelerde izin veriyor">Bölgesel</span>' : ''}${(c.st?.length || 0) > 1 ? `<span class="pill" title="Yedek yayın sayısı">+${c.st.length - 1}</span>` : ''}</div></div>
+        <div class="card-info" style="display:block"><div class="card-title">${esc(c.n)}</div>
+          <div class="card-sub">${e ? `<span class="epg-now">${esc(e.now[2])}</span>` : esc(groupLabel(c.g))}</div>${e ? `<div class="epg-bar sm"><i style="width:${p}%"></i></div>` : ''}</div></article>`;
+    }).join('') || `<div style="grid-column:1/-1">${emptyState('live', 'Kanal bulunamadı', st.tab === 'user' ? 'Henüz M3U listesi eklemedin.' : 'Filtreleri değiştirmeyi dene.')}</div>`;
+    lazy(grid);
+    const mw = view.querySelector('[data-more]');
+    mw.innerHTML = list.length > st.shown ? `<button class="btn btn-outline btn-sm">Daha fazla göster (${list.length - st.shown})</button>` : '';
+    mw.querySelector('button')?.addEventListener('click', () => { st.shown += PAGE; drawGrid(); });
+  };
+  const redraw = () => { drawTabs(); drawGroups(); drawGrid(); };
 
-  function filtered() {
-    let list = channels;
-    if (state.cat === 'fav') list = list.filter((c) => B.favChannels.includes(c.uid));
-    else if (state.cat === 'recent') list = B.recent.map((u) => channels.find((c) => c.uid === u)).filter(Boolean);
-    else if (state.cat.startsWith('g:')) list = list.filter((c) => c.group === state.cat.slice(2));
-    else if (state.cat.startsWith('p:')) list = list.filter((c) => c.pl === state.cat.slice(2));
-    if (state.q) { const q = state.q.toLocaleLowerCase('tr'); list = list.filter((c) => c.name.toLocaleLowerCase('tr').includes(q) || c.group.toLocaleLowerCase('tr').includes(q)); }
-    return list;
-  }
-
-  function draw() {
-    if (!channels.length) {
-      body.innerHTML = emptyState('live', 'Henüz kanal yok', 'Bir M3U bağlantısı ekleyerek canlı yayın kanallarını CATFLIX\'e çek. Kanallar, listedeki "group-title" bilgisine göre kategorilere ayrılır.',
-        `<div class="filters" style="justify-content:center;margin-top:16px"><button class="btn btn-red btn-sm" data-add2>${icon('plus')} M3U Listesi Ekle</button></div>
-        <p class="note" style="max-width:560px;margin:16px auto 0">Yalnızca yayınlama/izleme hakkı bulunan kaynakları ekleyin. Örneğin <a class="link" href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> herkese açık ücretsiz kanalların listesini tutar.</p>`);
-      body.querySelector('[data-add2]').onclick = () => addDialog();
+  view.querySelector('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; st.tab = b.dataset.t; st.g = ''; st.shown = PAGE; redraw(); };
+  view.querySelector('[data-g]').onchange = (e) => { st.g = e.target.value; st.shown = PAGE; drawGrid(); };
+  view.querySelector('[data-ok]').onchange = (e) => { st.onlyOk = e.target.checked; drawGrid(); };
+  view.querySelector('[data-q]').oninput = debounce((e) => { st.q = e.target.value.trim(); st.shown = PAGE; drawGrid(); }, 200);
+  grid.onclick = (e) => {
+    const card = e.target.closest('[data-id]'); if (!card) return;
+    const id = card.dataset.id;
+    if (e.target.closest('[data-fav]')) {
+      e.stopPropagation();
+      const i = B.favChannels.indexOf(id);
+      if (i >= 0) B.favChannels.splice(i, 1); else B.favChannels.push(id);
+      B.save(); e.target.closest('[data-fav]').classList.toggle('on', i < 0);
+      toast(i < 0 ? 'Favori kanallara eklendi' : 'Favorilerden çıkarıldı', 'ok'); drawTabs();
       return;
     }
-    const groups = {};
-    channels.forEach((c) => { groups[c.group] = (groups[c.group] || 0) + 1; });
-    const pls = [...new Set(channels.map((c) => c.pl))];
-    const cats = [['all', 'Tüm Kanallar', channels.length], ['fav', '★ Favori Kanallar', B.favChannels.filter((u) => channels.some((c) => c.uid === u)).length], ['recent', 'Son İzlenenler', B.recent.length],
-      ...Object.entries(groups).sort((a, b) => b[1] - a[1]).map(([g, n]) => [`g:${g}`, groupLabel(g), n]),
-      ...(pls.length > 1 ? pls.map((p) => [`p:${p}`, '📁 ' + p, channels.filter((c) => c.pl === p).length]) : [])];
-    body.innerHTML = `<div class="live-layout">
-      <aside class="live-side"><div class="section-title side-title" style="margin-top:0">Kategoriler</div>
-        ${cats.map(([k, l, n]) => `<button class="cat ${state.cat === k ? 'active' : ''}" data-cat="${esc(k)}"><span>${esc(l)}</span><span>${n}</span></button>`).join('')}</aside>
-      <div>
-        <div class="search-bar">${icon('search')}<input type="search" placeholder="Kanal ara…" value="${esc(state.q)}" data-q aria-label="Kanal ara"></div>
-        <div class="grid channels" data-grid></div>
-        <div style="text-align:center;margin-top:22px" data-morewrap></div>
-      </div></div>`;
-    body.querySelector('.live-side').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; state.cat = b.dataset.cat; state.shown = PAGE; draw(); };
-    body.querySelector('[data-q]').oninput = debounce((e) => { state.q = e.target.value.trim(); state.shown = PAGE; drawGrid(); }, 200);
-    drawGrid();
-  }
-
-  function drawGrid() {
-    const grid = body.querySelector('[data-grid]'); if (!grid) return;
     const list = filtered();
-    grid.innerHTML = list.slice(0, state.shown).map((c) => `<article class="card channel" data-uid="${esc(c.uid)}" tabindex="0" role="button" aria-label="${esc(c.name)}">
-      <div class="poster-wrap">${c.logo ? `<img class="poster" data-src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer">` : `<div class="noimg">${esc(c.name.slice(0, 12))}</div>`}
-        <button class="fav-star ${B.favChannels.includes(c.uid) ? 'on' : ''}" data-fav aria-label="Favori">${icon('star')}</button></div>
-      <div class="card-info" style="display:block"><div class="card-title">${esc(c.name)}</div><div class="card-sub">${esc(groupLabel(c.group))}</div></div></article>`).join('') || `<div class="empty" style="grid-column:1/-1">Bu kategoride kanal bulunamadı.</div>`;
-    lazy(grid);
-    grid.querySelectorAll('img.poster').forEach((im) => im.addEventListener('error', () => { im.replaceWith(Object.assign(document.createElement('div'), { className: 'noimg', textContent: im.closest('.card').querySelector('.card-title').textContent.slice(0, 12) })); }, { once: true }));
-    const mw = body.querySelector('[data-morewrap]');
-    mw.innerHTML = list.length > state.shown ? `<button class="btn btn-outline btn-sm">Daha fazla göster (${list.length - state.shown})</button>` : '';
-    mw.querySelector('button')?.addEventListener('click', () => { state.shown += PAGE; drawGrid(); });
-    grid.onclick = (e) => {
-      const card = e.target.closest('[data-uid]'); if (!card) return;
-      const u = card.dataset.uid;
-      if (e.target.closest('[data-fav]')) {
-        e.stopPropagation();
-        const i = B.favChannels.indexOf(u);
-        if (i >= 0) B.favChannels.splice(i, 1); else B.favChannels.push(u);
-        B.save();
-        e.target.closest('[data-fav]').classList.toggle('on', i < 0);
-        toast(i < 0 ? 'Favori kanallara eklendi' : 'Favorilerden çıkarıldı', 'ok');
-        return;
+    playLiveChannel(list, list.findIndex((c) => c.id === id), { onClose: () => drawTabs() });
+  };
+  grid.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset.id) e.target.click(); };
+  view.querySelector('[data-add]').onclick = () => addDialog(async () => { userCh = await loadUser(); st.tab = 'user'; redraw(); });
+  view.querySelector('[data-manage]').onclick = () => manageDialog(async () => { userCh = await loadUser(); redraw(); });
+
+  async function loadUser() {
+    const out = [];
+    for (const p of B.playlists.filter((x) => x.enabled !== false)) {
+      const ck = 'm3u:' + (p.url || p.id);
+      let data = await idbGet(ck);
+      if ((!data || Date.now() - data.t > 6 * 3600e3) && p.url) {
+        try { const parsed = await fetchM3U(p.url); data = { t: Date.now(), channels: parsed.channels }; await idbSet(ck, data); } catch (e) { toast(`${p.name}: ${e.message}`, 'err'); }
       }
-      playChannel(list, list.findIndex((c) => c.uid === u));
-    };
-    grid.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset.uid) e.target.click(); };
+      (data?.channels || []).forEach((c) => out.push({ id: 'u_' + c.uid, n: c.name, logo: c.logo, g: c.group, st: [{ u: c.url }], user: true, srcName: p.name }));
+    }
+    const seen = new Set();
+    return out.filter((c) => (seen.has(c.id) ? false : seen.add(c.id)));
   }
+  userCh = await loadUser();
+  redraw();
 
-  function playChannel(list, i) {
-    const c = list[i]; if (!c) return;
-    const r = B.recent, k = r.indexOf(c.uid);
-    if (k >= 0) r.splice(k, 1);
-    r.unshift(c.uid); r.splice(30); B.save();
-    let p;
-    const go = (j) => { p.close(); playChannel(list, (j + list.length) % list.length); };
-    p = openPlayer({
-      src: { url: c.url, format: /\.m3u8?($|\?)/i.test(c.url) || !/\.(mp4|webm|mkv)($|\?)/i.test(c.url) ? 'hls' : 'auto' },
-      title: c.name, subtitle: groupLabel(c.group) + (c.pl ? ' · ' + c.pl : ''), live: true, prefs: store.profile?.prefs || {},
-      episodes: list.length <= 400 ? list.map((x, j) => ({ season: 0, episode: j, title: x.name, available: true })) : list.slice(Math.max(0, i - 100), i + 100).map((x) => ({ season: 0, episode: list.indexOf(x), title: x.name, available: true })),
-      current: { season: 0, episode: i },
-      onEpisode: (_, j) => go(j),
-      onNext: list.length > 1 ? () => go(i + 1) : null,
-      nextLabel: list[i + 1]?.name,
-    });
-  }
-
-  function addDialog() {
+  function addDialog(done) {
     const m = openModal(`<h2>M3U Listesi Ekle</h2>
-      <div class="tabs"><button class="active" data-t="url">Bağlantı</button><button data-t="file">Dosya yükle</button><button data-t="text">Metin yapıştır</button></div>
-      <div class="field"><label>Liste adı</label><input class="input" data-name placeholder="ör. Ulusal Kanallar" maxlength="60"></div>
-      <div data-p="url"><div class="field"><label>M3U / M3U8 bağlantısı</label><input class="input" type="url" data-url placeholder="https://…/liste.m3u"></div>
-        <p class="note" style="margin:0 0 8px">Hazır herkese açık listeler:</p>
-        <div class="chips-scroll" style="flex-wrap:wrap">${EXAMPLES.map((x, i) => `<button class="chip" data-ex="${i}">${esc(x.name)}</button>`).join('')}</div></div>
+      <div class="tabs"><button class="active" data-t="url">Bağlantı</button><button data-t="file">Dosya</button><button data-t="text">Metin</button></div>
+      <div class="field"><label>Liste adı</label><input class="input" data-name maxlength="60" placeholder="ör. Kendi listem"></div>
+      <div data-p="url"><div class="field"><label>M3U / M3U8 bağlantısı</label><input class="input" type="url" data-url placeholder="https://…/liste.m3u"></div></div>
       <div data-p="file" class="hidden"><div class="field"><label>.m3u / .m3u8 dosyası</label><input class="input" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain" data-file></div></div>
-      <div data-p="text" class="hidden"><div class="field"><label>M3U içeriği</label><textarea class="textarea" rows="7" data-text placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;…&quot; group-title=&quot;Haber&quot;,Kanal&#10;https://…/index.m3u8"></textarea></div></div>
-      ${store.user?.isAdmin ? `<label class="switch" style="margin-top:4px"><input type="checkbox" data-global><span class="sl"></span>Tüm kullanıcılar için ekle (genel liste)</label>` : ''}
-      <p class="note">Yalnızca yayın/izleme hakkına sahip olduğunuz kaynakları ekleyin. Bağlantıların https olması ve tarayıcı erişimine (CORS) izin vermesi gerekir.</p>
+      <div data-p="text" class="hidden"><div class="field"><label>M3U içeriği</label><textarea class="textarea" rows="6" data-text></textarea></div></div>
+      <p class="note">Yalnızca yayın/izleme hakkı bulunan kaynakları ekle. Bağlantının https olması ve tarayıcı erişimine (CORS) izin vermesi gerekir.</p>
       <div class="form-error" data-err></div>
       <div class="modal-actions"><button class="btn btn-outline btn-sm" data-cancel>Vazgeç</button><button class="btn btn-red btn-sm" data-ok>Kanalları çek</button></div>`);
     const el = m.el; let tab = 'url';
     el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; el.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('active', x === b)); el.querySelectorAll('[data-p]').forEach((p) => p.classList.toggle('hidden', p.dataset.p !== tab)); }));
-    el.querySelectorAll('[data-ex]').forEach((b) => (b.onclick = () => { const x = EXAMPLES[+b.dataset.ex]; el.querySelector('[data-url]').value = x.url; el.querySelector('[data-name]').value ||= x.name; }));
     el.querySelector('[data-cancel]').onclick = () => m.close();
     el.querySelector('[data-ok]').onclick = async (ev) => {
       const err = el.querySelector('[data-err]'); err.textContent = '';
       const name = el.querySelector('[data-name]').value.trim() || 'Listem';
-      ev.target.disabled = true; ev.target.textContent = 'Kanallar çekiliyor…';
+      ev.target.disabled = true;
       try {
-        let pl = { id: uid(), name, enabled: true, addedAt: Date.now() }, parsed;
-        if (tab === 'url') {
-          const url = el.querySelector('[data-url]').value.trim();
-          if (!/^https?:\/\//.test(url)) throw new Error('Geçerli bir bağlantı girin.');
-          parsed = await fetchM3U(url); pl.url = url;
-        } else {
-          const text = tab === 'file' ? await el.querySelector('[data-file]').files[0]?.text() : el.querySelector('[data-text]').value;
-          if (!text) throw new Error(tab === 'file' ? 'Bir dosya seçin.' : 'İçerik boş.');
-          parsed = parseM3U(text);
-        }
+        const pl = { id: uid(), name, enabled: true, addedAt: Date.now() }; let parsed;
+        if (tab === 'url') { const url = el.querySelector('[data-url]').value.trim(); if (!/^https?:\/\//.test(url)) throw new Error('Geçerli bir bağlantı girin.'); parsed = await fetchM3U(url); pl.url = url; }
+        else { const text = tab === 'file' ? await el.querySelector('[data-file]').files[0]?.text() : el.querySelector('[data-text]').value; if (!text) throw new Error('İçerik boş.'); parsed = parseM3U(text); }
         if (!parsed.channels.length) throw new Error('Listede kanal bulunamadı.');
         await idbSet('m3u:' + (pl.url || pl.id), { t: Date.now(), channels: parsed.channels });
-        if (el.querySelector('[data-global]')?.checked) {
-          if (!pl.url) throw new Error('Genel listeler için bağlantı gerekir.');
-          await store.saveConfig({ playlists: [...(store.config.playlists || []), { id: pl.id, name: pl.name, url: pl.url }] });
-          globals.push({ ...pl, global: true });
-        } else { B.playlists.push(pl); B.save(); }
-        toast(`${parsed.channels.length} kanal eklendi`, 'ok');
-        m.close(); loadAll();
+        B.playlists.push(pl); B.save();
+        toast(`${parsed.channels.length} kanal eklendi`, 'ok'); m.close(); done();
       } catch (e) { err.textContent = e.message; }
-      ev.target.disabled = false; ev.target.textContent = 'Kanalları çek';
+      ev.target.disabled = false;
     };
   }
-
-  function manageDialog() {
-    const all = [...globals, ...B.playlists];
-    const m = openModal(`<h2>M3U Listelerim</h2>${all.length ? all.map((p) => `<div class="playlist-card"><div class="pl-info"><b>${esc(p.name)} ${p.global ? '<span class="pill blue">Genel</span>' : ''}</b><small>${esc(p.url || 'Dosyadan yüklendi')}</small></div>
-      ${!p.global ? `<label class="switch" title="Etkin"><input type="checkbox" data-en="${p.id}" ${p.enabled !== false ? 'checked' : ''}><span class="sl"></span></label>` : ''}
-      ${!p.global || store.user?.isAdmin ? `<button class="icon-btn" data-del="${p.id}" data-g="${p.global ? 1 : 0}" aria-label="Sil">${icon('trash')}</button>` : ''}</div>`).join('') : '<p class="note">Henüz liste eklenmedi.</p>'}
+  function manageDialog(done) {
+    const m = openModal(`<h2>M3U Listelerim</h2>${B.playlists.length ? B.playlists.map((p) => `<div class="playlist-card"><div class="pl-info"><b>${esc(p.name)}</b><small>${esc(p.url || 'Dosyadan yüklendi')}</small></div>
+      <label class="switch"><input type="checkbox" data-en="${p.id}" ${p.enabled !== false ? 'checked' : ''}><span class="sl"></span></label><button class="icon-btn" data-del="${p.id}" aria-label="Sil">${icon('trash')}</button></div>`).join('') : '<p class="note">Henüz kendi listeni eklemedin. Yerleşik kanallar "Tüm Kanallar" sekmesinde.</p>'}
       <div class="modal-actions"><button class="btn btn-red btn-sm" data-new>${icon('plus')} Yeni liste</button></div>`);
-    m.el.querySelectorAll('[data-en]').forEach((c) => (c.onchange = () => { const p = B.playlists.find((x) => x.id === c.dataset.en); p.enabled = c.checked; B.save(); loadAll(); }));
+    m.el.querySelectorAll('[data-en]').forEach((c) => (c.onchange = () => { B.playlists.find((x) => x.id === c.dataset.en).enabled = c.checked; B.save(); done(); }));
     m.el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
-      if (!(await confirmDialog('Listeyi sil', 'Bu M3U listesi ve kanalları kaldırılacak.', 'Sil'))) return;
-      const id = b.dataset.del;
-      if (b.dataset.g === '1') {
-        const p = globals.find((x) => x.id === id);
-        await store.saveConfig({ playlists: (store.config.playlists || []).filter((x) => x.id !== id) });
-        globals.splice(globals.indexOf(p), 1);
-      } else {
-        const p = B.playlists.find((x) => x.id === id);
-        B.playlists.splice(B.playlists.indexOf(p), 1); B.save();
-        idbDel('m3u:' + (p.url || p.id));
-      }
-      m.close(); loadAll(); toast('Liste silindi');
+      if (!(await confirmDialog('Listeyi sil', 'Bu M3U listesi kaldırılacak.', 'Sil'))) return;
+      const p = B.playlists.find((x) => x.id === b.dataset.del);
+      B.playlists.splice(B.playlists.indexOf(p), 1); B.save(); idbDel('m3u:' + (p.url || p.id));
+      m.close(); done(); toast('Liste silindi');
     }));
-    m.el.querySelector('[data-new]').onclick = () => { m.close(); addDialog(); };
+    m.el.querySelector('[data-new]').onclick = () => { m.close(); addDialog(done); };
   }
-
-  loadAll();
 }
