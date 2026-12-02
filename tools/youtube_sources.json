@@ -1,6 +1,6 @@
 {
   "_aciklama": "Yalnızca hak sahibinin RESMÎ kanalları. Derleyici her kanalın abone sayısını ve adını doğrular; eşiği geçemeyen (taklit/yanlış) kanal reddedilir. min_duration saniyedir: daha kısa videolar (fragman, klip, hatalı yüklemeler) listelenmez.",
-  "default_exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel",
+  "default_exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$",
   "categories": [
     {
       "key": "yesilcam",
@@ -104,7 +104,7 @@
         "min_duration": 1800,
         "desc": "Avşar Film yapımı diziler."
       },
-      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç"
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$"
     },
     {
       "id": "fanatikyerli",
@@ -122,7 +122,7 @@
       "desc": "Fanatik Film'in yerli film kanalı; yayın hakları kanala ait.",
       "max": 800,
       "exclude_series": true,
-      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|turkish (horror|comedy|drama|romantic|action|family)?\\s*(movie|film)|watch turkish|classic turkish|old turkish|turkish comedy|turkish drama"
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|turkish (horror|comedy|drama|romantic|action|family)?\\s*(movie|film)|watch turkish|classic turkish|old turkish|turkish comedy|turkish drama|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$"
     },
     {
       "id": "avrupayakasi",

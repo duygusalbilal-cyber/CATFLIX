@@ -68,6 +68,10 @@ const TR_TITLES = {
   'my dear brother': 'Canım Kardeşim', 'my deceitful lover': 'Yalancı Yarim', 'the simpleton millionaire': 'Salak Milyoner', 'love your brother': 'Sev Kardeşim',
 };
 
+// İngilizce başlıklı yüklemeler (yabancı izleyici için yapılan kopyalar) listelenmez
+const EN_WORDS = /\b(the|of|and|my|is|it|be|so|from|with|your|what|how|who|why|forget|love|longing|master|tramp|billionaire|children|family|honor|holiday|special|nightmare|accursed|jinn|spell|knot|cursed|haunting|movie|happy|class|brother|man|woman|girl|boy|village|city|king|queen|night|war|story|return|soldier|servant|teacher|wedding|best|watch|turkish|invasion|cult|nest|frenzy|apocalypse|purgatory|executioner|incident|handsome|miserable|life|world|dream|heart|you|we|for|new|episodes?|minutes|together|guilty|moneybag|fell|house|rental|don't|waste|energy|mysterious|history|full)\b/i;
+export const isEnglishTitle = (t) => !/[çğıöşüÇĞİÖŞÜâî]/.test(t) && EN_WORDS.test(t);
+
 export function cleanYt(s, chName = '') {
   if (!s) return '';
   let t = s.replace(/^(bir .{2,40}? (filmi|klasiği)|karşınızda .{2,80}? filmi|.{2,40}?bir film\s*[-–])\s*:?\s*/iu, '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/#\S+/g, '').trim();
@@ -97,7 +101,7 @@ export function library() {
     const ytCols = yt?.collections || {};
     const ytCats = yt?.categories || [];
     const youtube = {};
-    for (const [id, c] of Object.entries(ytCols)) youtube[id] = { ...c, items: (c.videos || []).map((v) => ytItem(id, c, v)).filter((x) => !badSet.has(x.key)) };
+    for (const [id, c] of Object.entries(ytCols)) youtube[id] = { ...c, items: (c.videos || []).map((v) => ytItem(id, c, v)).filter((x) => !badSet.has(x.key) && !isEnglishTitle(x.title)) };
     // Filmler: resmî kanallardaki tam filmler, izlenmeye göre sıralı
     const films = Object.values(youtube).filter((c) => c.kind === 'film').flatMap((c) => c.items)
       .sort((a, b) => b.views - a.views).map((x, i) => ({ ...x, rank: i, n: i }));
