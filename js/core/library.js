@@ -60,10 +60,20 @@ export function ytItem(colId, col, v) {
 }
 export function cleanYt(s, chName = '') {
   if (!s) return '';
-  let t = s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s*[|\-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|tamamı|full)\b.*$/i, '')
-    .replace(/\((full hd|hd|tek parça|restorasyonlu|1080p|4k)\)/ig, '').replace(/#\S+/g, '');
-  if (chName) t = t.replace(new RegExp(`\\s*[|\\-–]\\s*${chName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '');
-  return t.replace(/\s{2,}/g, ' ').trim();
+  let t = s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/#\S+/g, '').trim();
+  // "Film Adı | 4K Restore | Oyuncular" → "Film Adı"; "Dizi | 3. Bölüm | 4K" → "Dizi 3. Bölüm"
+  const parts = t.split(/\s+[|｜]\s+/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    t = parts[0];
+    if (!/bölüm/i.test(parts[0]) && /^\d+\.?\s*bölüm/i.test(parts[1])) t = `${parts[0]} ${parts[1]}`;
+  }
+  t = t.replace(/\s*[-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|tamamı|full|4k.*)$/i, '')
+    .replace(/\((full hd|hd|tek parça|restorasyonlu|1080p|4k[^)]*)\)/ig, '').replace(/\s*\([^)]*,[^)]*\)\s*$/, '');
+  if (chName) t = t.replace(new RegExp(`\\s*[-–]\\s*${chName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '');
+  t = t.replace(/\s{2,}/g, ' ').trim();
+  // TAMAMI BÜYÜK HARF başlıkları düzelt
+  if (t.length > 4 && t === t.toLocaleUpperCase('tr')) t = t.toLocaleLowerCase('tr').replace(/(^|[\s(.'-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('tr'));
+  return t || s;
 }
 
 // ---------- kütüphane ----------
