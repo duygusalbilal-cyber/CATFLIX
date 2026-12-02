@@ -67,7 +67,7 @@ export function cleanYt(s, chName = '') {
     t = parts[0];
     if (!/bölüm/i.test(parts[0]) && /^\d+\.?\s*bölüm/i.test(parts[1])) t = `${parts[0]} ${parts[1]}`;
   }
-  t = t.replace(/\s*[-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|tamamı|full|4k.*)$/i, '')
+  t = t.replace(/\s*[-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|restored.*|tamamı|full|4k.*)$/i, '')
     .replace(/\((full hd|hd|tek parça|restorasyonlu|1080p|4k[^)]*)\)/ig, '').replace(/\s*\([^)]*,[^)]*\)\s*$/, '');
   if (chName) t = t.replace(new RegExp(`\\s*[-–]\\s*${chName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '');
   t = t.replace(/\s{2,}/g, ' ').trim();
