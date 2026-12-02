@@ -26,8 +26,12 @@ jobs:
           java-version: '17'
 
       - name: Gizli imza anahtarını hazırla
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ ${#ANDROID_KEY_PASSWORD} -lt 8 ]; then
+            # Açık anahtarla imzalanmış eski sürüm indirilmesin
+            gh release delete android --yes --cleanup-tag || true
             echo "::error::GitHub'da ANDROID_KEY_PASSWORD gizli anahtarı yok ya da 8 karakterden kısa. Settings → Secrets and variables → Actions bölümünden ekleyin."
             exit 1
           fi
