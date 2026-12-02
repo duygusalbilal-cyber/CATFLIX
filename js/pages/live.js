@@ -60,7 +60,7 @@ export async function render(view) {
   const srcName = Object.fromEntries((lib.liveSources || []).map((s) => [s.id, s.name]));
   const builtIn = lib.live.map((c) => ({ ...c, srcName: c.src.map((s) => srcName[s]).filter(Boolean).join(', ') }));
   let userCh = [];
-  const st = { tab: 'all', g: '', q: '', onlyOk: true, shown: PAGE };
+  const st = { tab: 'all', g: '', q: '', onlyOk: true, shown: PAGE, theme: '' };
 
   view.innerHTML = `<div class="page">
     <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px">
@@ -69,6 +69,7 @@ export async function render(view) {
       <div class="filters" style="margin:0"><button class="btn btn-outline btn-sm" data-add>${icon('plus')} M3U ekle</button><button class="btn btn-outline btn-sm" data-manage>${icon('list')} Listelerim</button></div>
     </div>
     <div class="chips-scroll" data-tabs style="margin-bottom:10px"></div>
+    <div class="chips-scroll" data-themes style="margin:0 0 14px"></div>
     <div class="filters" style="margin-bottom:12px">
       <div class="search-bar" style="flex:1;min-width:200px;margin:0">${icon('search')}<input type="search" data-q placeholder="Kanal ara…" style="height:44px;font-size:15px"></div>
       <select class="select" data-g aria-label="Kategori"></select>
@@ -92,9 +93,25 @@ export async function render(view) {
     if (st.tab.startsWith('src:')) return builtIn.filter((c) => c.src.includes(st.tab.slice(4)));
     return builtIn;
   };
+  const THEMES = [
+    ['spor', 'Spor', /spor|sport|tjk|at yarışı/i, ['Spor']],
+    ['cocuk', 'Çocuk ve Çizgi Film', /çocuk|cocuk|kids|minika|cartoon|spacetoon|baby|disney|zarok|yumurcak|planet ç/i, ['Çocuk', 'Animasyon']],
+    ['sinema', 'Sinema ve Dizi', /sinema|cinema|film|movie|dizi|yeşilçam/i, ['Film', 'Dizi', 'Komedi', 'Klasik']],
+    ['haber', 'Haber', /haber|news/i, ['Haber', 'Ekonomi']],
+    ['muzik', 'Müzik', /müzik|muzik|music|radyo/i, ['Müzik']],
+    ['belgesel', 'Belgesel', /belgesel|documentary|nat geo/i, ['Belgesel', 'Doğa', 'Bilim', 'Kültür']],
+  ];
+  const inTheme = (c, k) => { const t = THEMES.find((x) => x[0] === k); return !t || t[3].includes(c.g) || t[2].test(c.n); };
+  const drawThemes = () => {
+    const base = pool().filter((c) => !st.onlyOk || c.user || (!c.http && (c.ok || c.geo || c.st?.[0]?.st === 'unknown')));
+    view.querySelector('[data-themes]').innerHTML = [['', 'Tümü'], ...THEMES].map(([k, l]) => {
+      const n = k ? base.filter((c) => inTheme(c, k)).length : base.length;
+      return n || !k ? `<button class="chip ${st.theme === k ? 'active' : ''}" data-th="${k}">${esc(l)} <small style="opacity:.6">${n}</small></button>` : '';
+    }).join('');
+  };
   const filtered = () => {
     const q = st.q.toLocaleLowerCase('tr');
-    return pool().filter((c) => (!st.onlyOk || c.user || (!c.http && (c.ok || c.geo || c.st?.[0]?.st === 'unknown'))) && (!st.g || c.g === st.g) && (!q || c.n.toLocaleLowerCase('tr').includes(q) || (nowNext(map, c.id)?.now?.[2] || '').toLocaleLowerCase('tr').includes(q)));
+    return pool().filter((c) => (!st.onlyOk || c.user || (!c.http && (c.ok || c.geo || c.st?.[0]?.st === 'unknown'))) && (!st.g || c.g === st.g) && (!st.theme || inTheme(c, st.theme)) && (!q || c.n.toLocaleLowerCase('tr').includes(q) || (nowNext(map, c.id)?.now?.[2] || '').toLocaleLowerCase('tr').includes(q)));
   };
   const drawGroups = () => {
     const gs = {}; pool().forEach((c) => { gs[c.g] = (gs[c.g] || 0) + 1; });
@@ -118,11 +135,12 @@ export async function render(view) {
     mw.innerHTML = list.length > st.shown ? `<button class="btn btn-outline btn-sm">Daha fazla göster (${list.length - st.shown})</button>` : '';
     mw.querySelector('button')?.addEventListener('click', () => { st.shown += PAGE; drawGrid(); });
   };
-  const redraw = () => { drawTabs(); drawGroups(); drawGrid(); };
+  const redraw = () => { drawTabs(); drawThemes(); drawGroups(); drawGrid(); };
+  view.querySelector('[data-themes]').onclick = (e) => { const b = e.target.closest('[data-th]'); if (!b) return; st.theme = b.dataset.th; st.g = ''; st.shown = PAGE; drawThemes(); drawGroups(); drawGrid(); };
 
   view.querySelector('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; st.tab = b.dataset.t; st.g = ''; st.shown = PAGE; redraw(); };
   view.querySelector('[data-g]').onchange = (e) => { st.g = e.target.value; st.shown = PAGE; drawGrid(); };
-  view.querySelector('[data-ok]').onchange = (e) => { st.onlyOk = e.target.checked; drawGrid(); };
+  view.querySelector('[data-ok]').onchange = (e) => { st.onlyOk = e.target.checked; drawThemes(); drawGrid(); };
   view.querySelector('[data-q]').oninput = debounce((e) => { st.q = e.target.value.trim(); st.shown = PAGE; drawGrid(); }, 200);
   grid.onclick = (e) => {
     const card = e.target.closest('[data-id]'); if (!card) return;

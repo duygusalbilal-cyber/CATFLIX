@@ -31,6 +31,8 @@ LIVE_SOURCES = [
     {'id': 'dearbulut-tr', 'name': 'Türkiye TV', 'by': 'IPTV Nexus (dearbulut)', 'url': 'https://dearbulut.github.io/iptv/playlists/country/tr.m3u'},
     {'id': 'nexonic-tr', 'name': 'Nexonic Türkiye', 'by': 'Nexonic IPTV', 'url': 'https://nexonic-technologies.github.io/nexonic-iptv/playlists/countries/tr.m3u'},
     {'id': 'iptvorg-tur', 'name': 'Türkçe Kanallar', 'by': 'iptv-org', 'url': 'https://iptv-org.github.io/iptv/languages/tur.m3u'},
+    # Free-TV/IPTV yalnızca ücretsiz ve yasal (FTA) kanalları listeler
+    {'id': 'freetv-tr', 'name': 'Free-TV Türkiye', 'by': 'Free-TV/IPTV', 'url': 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8'},
 ]
 VOD_CATALOG = 'https://raw.githubusercontent.com/dearbulut/iptv/state/vod/catalog.json'
 VOD_M3U = {'movies': 'https://dearbulut.github.io/iptv/playlists/vod/movies.m3u', 'series': 'https://dearbulut.github.io/iptv/playlists/vod/series.m3u'}
@@ -129,6 +131,9 @@ def group_tr(g):
 
 # Yayınlanmayacak kanallar (ad ya da tvg-id ile)
 BLOCKED_CHANNELS = re.compile(r'kurdistan|kurdsat|rudaw|\bk24\b', re.I)
+# Yayıncının kendi CDN'i olmayan aktarımlar: IP adresli sunucular, vekil/çözücü servisler, süreli token'lı bağlantılar.
+# Bunlar çoğunlukla ücretli kanalların izinsiz yeniden yayınıdır; yayınlanmaz.
+UNLICENSED_STREAM = re.compile(r'^https?://(\d{1,3}\.){3}\d{1,3}[:/]|workers\.dev|alwaysdata|resolver|\.lat/|\.xyz[:/]|playhd|androstream|vavoo|[?&]token=', re.I)
 
 
 def build_live():
@@ -159,6 +164,9 @@ def build_live():
             tvg = a.get('tvg-id', '').split('@')[0]
             name = re.sub(r'\s*\((\d{3,4}p|geo-blocked|not 24/7)\)', '', it['name'] or a.get('tvg-name', ''), flags=re.I).strip()
             if BLOCKED_CHANNELS.search(name) or BLOCKED_CHANNELS.search(tvg):
+                continue
+            if UNLICENSED_STREAM.search(url):
+                REPORT['sources']['canli_izinsiz_elenen'] = REPORT['sources'].get('canli_izinsiz_elenen', 0) + 1
                 continue
             key = tvg.lower() if tvg else 'n:' + norm_name(name)
             if not key or key == 'n:':
