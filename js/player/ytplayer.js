@@ -20,8 +20,23 @@ export function openYouTube(opts) {
   </div>`);
   document.body.appendChild(root);
   document.body.style.overflow = 'hidden';
-  let player, timer, menu, closed = false;
+  let player, timer, menu, closed = false, fails = 0, noticeEl;
   const $ = (s) => root.querySelector(s);
+  const clearNotice = () => { noticeEl?.remove(); noticeEl = null; };
+  const notice = (msg) => {
+    if (!noticeEl) { noticeEl = html('<div class="yt-notice" role="status"></div>'); root.appendChild(noticeEl); }
+    noticeEl.textContent = msg;
+  };
+  const blockedView = (msg) => {
+    clearNotice();
+    root.querySelector('.yt-blocked')?.remove();
+    const v = html(`<div class="yt-blocked"><div><div class="yt-b-ico">${icon('warn')}</div><h3>${esc(msg)}</h3>
+      <p>Bu yapımı CATFLIX içinde oynatamıyoruz. İstersen hak sahibinin YouTube kanalında açabilirsin.</p>
+      <div class="yt-b-act"><a class="btn btn-primary" href="https://www.youtube.com/watch?v=${encodeURIComponent(cur)}" target="_blank" rel="noopener">YouTube'da aç</a>
+      <button class="btn btn-ghost" data-back>Geri dön</button></div></div></div>`);
+    root.appendChild(v);
+    v.querySelector('[data-back]').onclick = close;
+  };
 
   const report = () => { try { const t = player?.getCurrentTime?.(), d = player?.getDuration?.(); if (d > 0) opts.onProgress?.(t, d, cur); } catch {} };
   const setTitle = (id) => {
@@ -44,15 +59,25 @@ export function openYouTube(opts) {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: opts.list ? undefined : cur, playerVars: vars,
       events: {
         onStateChange: (e) => {
+          if (e.data === YT.PlayerState.PLAYING) { fails = 0; clearNotice(); }
           if (e.data === YT.PlayerState.ENDED && queue.length > 1) go(1);
           if (e.data === YT.PlayerState.PAUSED) report();
           if (opts.list && e.data === YT.PlayerState.PLAYING) { const vid = player.getVideoData?.()?.video_id; if (vid && vid !== cur) { cur = vid; opts.onChange?.(vid); const t = player.getVideoData()?.title; if (t) $('[data-t]').textContent = t; } }
         },
         onError: (e) => {
-          const msg = e.data === 101 || e.data === 150 ? 'Hak sahibi bu videonun başka sitelerde oynatılmasına izin vermiyor.' : e.data === 100 ? 'Video kaldırılmış veya gizli.' : 'Video oynatılamadı.';
-          toast(msg, 'err');
+          const blocked = e.data === 100 || e.data === 101 || e.data === 150;
           opts.onBad?.(cur);
-          if (queue.length > 1 && (e.data === 100 || e.data === 101 || e.data === 150)) setTimeout(() => go(1), 1200);
+          fails++;
+          // oynatılamayan video kuyruktan çıkarılır; üst üste bildirim yerine tek bir durum mesajı gösterilir
+          const i = queue.findIndex((x) => x.id === cur);
+          if (blocked && i >= 0 && queue.length > 1 && fails < 4) {
+            notice(e.data === 100 ? 'Bu video kaldırılmış, sıradakine geçiliyor…' : 'Bu video başka sitelerde oynatılamıyor, sıradakine geçiliyor…');
+            const next = queue[(i + 1) % queue.length];
+            queue.splice(i, 1);
+            setTimeout(() => { if (closed || !next) return; cur = next.id; player?.loadVideoById?.(next.id); setTitle(next.id); opts.onChange?.(next.id); }, 900);
+            return;
+          }
+          blockedView(e.data === 100 ? 'Video kaldırılmış veya gizli.' : blocked ? 'Hak sahibi bu videonun yalnızca YouTube\'da izlenmesine izin veriyor.' : 'Video oynatılamadı.');
         },
       },
     });

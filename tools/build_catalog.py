@@ -15,7 +15,7 @@ Gizli anahtarlar (isteğe bağlı) GitHub Secrets'tan gelir, siteye/koda yazılm
   TMDB_KEY  → kamu malı filmlerin Türkçe adı, özeti, afişi, puanı ve oyuncuları
 """
 import gzip, json, os, re, subprocess, sys, time, hashlib, unicodedata
-import urllib.request, urllib.parse
+import urllib.request, urllib.parse, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
@@ -534,6 +534,7 @@ def build_youtube():
             REPORT['sources'][f"yt:{split['id']}"] = len(split_vids)
         REPORT['sources'][f"yt:{col['id']}"] = len(vids)
         log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
+    drop_unembeddable(out)
     curate_series(cfg, out)
     dedupe_films(out)
     write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})
@@ -592,6 +593,37 @@ def dedupe_films(out):
     for cid, col in out.items():
         if col['kind'] == 'film':
             col['videos'] = [v for v in col['videos'] if not film_key(v['t']) or (cid, v['id']) in keep]
+
+
+def embed_status(vid):
+    """YouTube oEmbed: 401/403 = hak sahibi başka sitelerde oynatmayı kapatmış, 404 = video yok."""
+    url = 'https://www.youtube.com/oembed?format=json&url=' + urllib.parse.quote(f'https://www.youtube.com/watch?v={vid}')
+    for i in range(3):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            with urllib.request.urlopen(req, timeout=20):
+                return 'ok'
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                return 'blocked'
+            if e.code in (400, 404):
+                return 'gone'
+        except Exception:
+            pass
+        time.sleep(1 + i)
+    return 'unknown'  # ağ hatası: video tutulur, oynatıcı yine kontrol eder
+
+
+def drop_unembeddable(out):
+    vids = [v['id'] for c in out.values() for v in c['videos']]
+    with ThreadPoolExecutor(16) as ex:
+        st = dict(zip(vids, ex.map(embed_status, vids)))
+    for c in out.values():
+        before = len(c['videos'])
+        c['videos'] = [v for v in c['videos'] if st.get(v['id']) not in ('blocked', 'gone')]
+        if len(c['videos']) < before:
+            warn(f"{c['name']}: başka sitede oynatılamayan {before - len(c['videos'])} video çıkarıldı")
+    REPORT['sources']['yt_embed_engelli'] = sum(1 for x in st.values() if x == 'blocked')
 
 
 def curate_series(cfg, out):

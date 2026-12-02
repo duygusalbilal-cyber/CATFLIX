@@ -849,3 +849,12 @@ video.enh-hidden { opacity: 0; }
 }
 
 .player.menu-open .p-compare { display: none; }
+
+/* YouTube oynatıcı durum mesajları */
+.yt-notice{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:min(92vw,520px);padding:12px 18px;border-radius:12px;background:rgba(10,10,10,.92);border:1px solid rgba(225,6,0,.5);color:#fff;font-size:14px;text-align:center}
+.yt-blocked{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 40%,#1a0505,#050505 70%);text-align:center}
+.yt-blocked>div{max-width:440px}
+.yt-blocked h3{font-size:19px;margin:14px 0 8px}
+.yt-blocked p{color:var(--muted,#aaa);font-size:14px;line-height:1.5}
+.yt-b-ico svg{width:44px;height:44px;color:var(--red,#e10600)}
+.yt-b-act{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}

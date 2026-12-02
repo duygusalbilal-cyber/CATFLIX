@@ -69,8 +69,12 @@ const TR_TITLES = {
 };
 
 // İngilizce başlıklı yüklemeler (yabancı izleyici için yapılan kopyalar) listelenmez
-const EN_WORDS = /\b(the|of|and|my|is|it|be|so|from|with|your|what|how|who|why|forget|love|longing|master|tramp|billionaire|children|family|honor|holiday|special|nightmare|accursed|jinn|spell|knot|cursed|haunting|movie|happy|class|brother|man|woman|girl|boy|village|city|king|queen|night|war|story|return|soldier|servant|teacher|wedding|best|watch|turkish|invasion|cult|nest|frenzy|apocalypse|purgatory|executioner|incident|handsome|miserable|life|world|dream|heart|you|we|for|new|episodes?|minutes|together|guilty|moneybag|fell|house|rental|don't|waste|energy|mysterious|history|full)\b/i;
-export const isEnglishTitle = (t) => !/[çğıöşüÇĞİÖŞÜâî]/.test(t) && EN_WORDS.test(t);
+const EN_WORDS = /\b(the|of|and|my|is|it|be|so|from|with|your|what|how|who|why|forget|love|longing|master|tramp|billionaire|children|family|honor|holiday|special|nightmare|accursed|jinn|spell|knot|cursed|haunting|movie|happy|class|brother|man|woman|girl|boy|village|city|king|queen|night|war|story|return|soldier|servant|teacher|wedding|best|watch|turkish|invasion|cult|nest|frenzy|apocalypse|purgatory|executioner|incident|handsome|miserable|life|world|dream|heart|you|we|for|new|episodes?|minutes|together|guilty|moneybag|fell|struggle|revenge|lost|last|death|blood|love|bride|mother|father|sister|daughter|poor|rich|little|big|black|white|red|street|road|time|ruthless|hero|dark|fire|wind|rain|summer|winter|sea|money|game|bandit|house|rental|don't|waste|energy|mysterious|history|full)\b/i;
+// Not: büyük harf başlıklar Türkçe kurala göre küçültülünce 'LIFE' → 'Lıfe' olur; bu yüzden ı Türkçe işareti sayılmaz
+export const isEnglishTitle = (t) => {
+  const x = t.replace(/ı/g, 'i');
+  return !/[çğöşüÇĞİÖŞÜâî]/.test(x) && EN_WORDS.test(x);
+};
 
 export function cleanYt(s, chName = '') {
   if (!s) return '';
