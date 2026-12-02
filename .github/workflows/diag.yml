@@ -1,0 +1,10 @@
+name: Gizli anahtar kontrolü (geçici)
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "secret ANDROID_KEY_PASSWORD var mı: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}"
+          echo "variable ANDROID_KEY_PASSWORD var mı: ${{ vars.ANDROID_KEY_PASSWORD != '' }}"
+          echo "secret TMDB_KEY var mı: ${{ secrets.TMDB_KEY != '' }}"
