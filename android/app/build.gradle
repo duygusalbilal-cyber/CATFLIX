@@ -15,13 +15,15 @@ android {
     }
     buildFeatures { buildConfig true }
     signingConfigs {
-        // Kişisel dağıtım (sideload) imzası: güncellemeler eskisinin üzerine kurulabilsin diye sabittir.
-        // Google Play'e yüklemek için bu anahtar yerine gizli tutulan ayrı bir anahtar kullanılmalıdır.
+        // Gizli imza anahtarı: GitHub Actions'ta şifreli dosyadan çözülür, parola GitHub'daki gizli ANDROID_KEY_PASSWORD'dır.
         release {
-            storeFile file('../keystore/catflix.jks')
-            storePassword 'catflix123'
-            keyAlias 'catflix'
-            keyPassword 'catflix123'
+            def ks = System.getenv('CATFLIX_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEY_PASSWORD')
+                keyAlias 'catflix'
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
         }
     }
     buildTypes {
