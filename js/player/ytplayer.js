@@ -44,11 +44,49 @@ export function openYouTube(opts) {
     const q = queue.find((x) => x.id === id);
     if (q?.title) $('[data-t]').textContent = q.title;
   };
+  // Videoyu kaldığı yerden yükler
+  const load = (id, from) => {
+    clearEnd();
+    cur = id;
+    const st = from ?? (opts.getStart?.(id) || 0);
+    try { player?.loadVideoById?.(st > 5 ? { videoId: id, startSeconds: st } : id); } catch {}
+    setTitle(id); opts.onChange?.(id);
+    if (st > 5) resumeNote(st);
+  };
+  const fmt = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), sec = x % 60; return (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + String(sec).padStart(2, '0'); };
+  const resumeNote = (st) => {
+    root.querySelector('.yt-resume')?.remove();
+    const n = html(`<div class="yt-resume" role="status"><span>${icon('clock')} Kaldığın yerden devam: <b>${fmt(st)}</b></span><button data-restart>Baştan başla</button></div>`);
+    root.appendChild(n);
+    n.querySelector('[data-restart]').onclick = () => { try { player.seekTo(0, true); player.playVideo(); } catch {} n.remove(); };
+    setTimeout(() => n.remove(), 8000);
+  };
+  // Bitiş: dizide 10 sn geri sayımla sonraki bölüm, filmde seçim ekranı
+  let endTimer;
+  const clearEnd = () => { clearInterval(endTimer); root.querySelector('.yt-end')?.remove(); };
+  const onEnded = () => {
+    const i = queue.findIndex((x) => x.id === cur);
+    const next = queue[i + 1];
+    clearEnd();
+    if (!next) return;
+    const series = opts.series;
+    let left = 10;
+    const v = html(`<div class="yt-end"><div class="yt-end-card">
+      <img src="${thumb(next.id, 'mqdefault')}" alt="">
+      <div><small>${series ? 'Sonraki bölüm' : 'Sıradaki film'}</small><b>${esc(next.title || '')}</b>
+      ${series ? `<p data-cd>${left} saniye içinde başlıyor</p>` : ''}
+      <div class="yt-end-act"><button class="btn btn-red btn-sm" data-go>${icon('play')} ${series ? 'Şimdi izle' : 'İzle'}</button>
+      <button class="btn btn-ghost btn-sm" data-cancel>${series ? 'İptal' : 'Kapat'}</button></div></div></div></div>`);
+    root.appendChild(v);
+    v.querySelector('[data-go]').onclick = () => go(1);
+    v.querySelector('[data-cancel]').onclick = clearEnd;
+    if (series) endTimer = setInterval(() => { left--; const c = v.querySelector('[data-cd]'); if (c) c.textContent = `${left} saniye içinde başlıyor`; if (left <= 0) go(1); }, 1000);
+  };
   const go = (step) => {
     const i = queue.findIndex((x) => x.id === cur);
     const n = queue[(i + step + queue.length) % queue.length];
     if (!n) return;
-    report(); cur = n.id; player?.loadVideoById?.(n.id); setTitle(n.id); opts.onChange?.(n.id);
+    report(); load(n.id);
   };
 
   // Film açılışında CATFLIX jeneriği: oynatıcı arkada hazırlanır, jenerik bitince film başlar
@@ -65,10 +103,10 @@ export function openYouTube(opts) {
     player = new YT.Player($('[data-yt]'), {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: opts.list ? undefined : cur, playerVars: vars,
       events: {
-        onReady: () => { ready = true; startIfReady(); },
+        onReady: () => { ready = true; startIfReady(); if (opts.startAt > 5) setTimeout(() => resumeNote(opts.startAt), withIntro ? 4300 : 300); },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) { fails = 0; clearNotice(); }
-          if (e.data === YT.PlayerState.ENDED && queue.length > 1) go(1);
+          if (e.data === YT.PlayerState.ENDED) { report(); if (queue.length > 1) onEnded(); }
           if (e.data === YT.PlayerState.PAUSED) report();
           if (opts.list && e.data === YT.PlayerState.PLAYING) { const vid = player.getVideoData?.()?.video_id; if (vid && vid !== cur) { cur = vid; opts.onChange?.(vid); const t = player.getVideoData()?.title; if (t) $('[data-t]').textContent = t; } }
         },
@@ -82,7 +120,7 @@ export function openYouTube(opts) {
             notice(e.data === 100 ? 'Bu video kaldırılmış, sıradakine geçiliyor…' : 'Bu video başka sitelerde oynatılamıyor, sıradakine geçiliyor…');
             const next = queue[(i + 1) % queue.length];
             queue.splice(i, 1);
-            setTimeout(() => { if (closed || !next) return; cur = next.id; player?.loadVideoById?.(next.id); setTitle(next.id); opts.onChange?.(next.id); }, 900);
+            setTimeout(() => { if (closed || !next) return; load(next.id); }, 900);
             return;
           }
           blockedView(e.data === 100 ? 'Video kaldırılmış veya gizli.' : blocked ? 'Hak sahibi bu videonun yalnızca YouTube\'da izlenmesine izin veriyor.' : 'Video oynatılamadı.');
@@ -95,7 +133,7 @@ export function openYouTube(opts) {
 
   const close = () => {
     if (closed) return; closed = true;
-    report(); clearInterval(timer);
+    report(); clearInterval(timer); clearInterval(endTimer);
     try { player?.destroy?.(); } catch {}
     root.remove(); document.body.style.overflow = '';
     document.removeEventListener('keydown', onKey);
@@ -111,7 +149,7 @@ export function openYouTube(opts) {
     if (menu) { menu.remove(); menu = null; return; }
     menu = html(`<div class="p-menu yt-menu"><h4>${esc(opts.channel || 'Liste')}</h4>${queue.map((q) => `<button class="yt-item ${q.id === cur ? 'on' : ''}" data-id="${esc(q.id)}"><img src="${thumb(q.id, 'mqdefault')}" alt="" loading="lazy"><span>${esc(q.title || '…')}</span></button>`).join('')}</div>`);
     root.appendChild(menu);
-    menu.onclick = (ev) => { const b = ev.target.closest('[data-id]'); if (!b) return; report(); cur = b.dataset.id; player?.loadVideoById?.(cur); setTitle(cur); opts.onChange?.(cur); menu.remove(); menu = null; };
+    menu.onclick = (ev) => { const b = ev.target.closest('[data-id]'); if (!b) return; report(); load(b.dataset.id); menu.remove(); menu = null; };
     menu.querySelector('.on')?.scrollIntoView({ block: 'center' });
   });
   return { close };

@@ -12,14 +12,16 @@ export async function render(view, { col: colId, vid }) {
   const first = vid === 'liste' ? col.items[0].id : vid;
   const queue = col.items.map((x) => ({ id: x.id, title: x.title }));
   if (!queue.some((q) => q.id === first)) queue.unshift({ id: first, title: '' });
-  const remember = (id) => { if (!store.profile) return; const it = col.items.find((x) => x.id === id); if (it) store.addHistory(it); };
+  const remember = (id) => { const it = col.items.find((x) => x.id === id); if (it) store.addHistory(it); };
   remember(first);
   const prog = store.getProgress(`yt_${first}`);
   let leaving = false;
   const p = openYouTube({
     id: first, title: queue.find((q) => q.id === first)?.title || col.name, channel: col.name, queue, intro: true,
     startAt: prog && prog.d && prog.t / prog.d < 0.95 ? prog.t : 0,
-    onProgress: (t, d, id) => store.profile && store.setProgress(`yt_${id}`, { t, d }),
+    series: col.kind === 'dizi' || col.cat === 'cocuk',
+    getStart: (id) => { const pr = store.getProgress(`yt_${id}`); return pr && pr.d && pr.t / pr.d < 0.95 ? pr.t : 0; },
+    onProgress: (t, d, id) => store.setProgress(`yt_${id}`, { t, d }),
     onChange: (id) => { remember(id); history.replaceState(null, '', `#/yt/${colId}/${id}`); },
     onBad: (id) => markBad(`yt_${id}`),
     onClose: () => { if (!leaving) { if (history.length > 1) history.back(); else location.hash = '#/ucretsiz'; } },

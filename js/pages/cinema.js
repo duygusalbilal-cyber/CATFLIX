@@ -33,6 +33,37 @@ export function loadCinema() {
 }
 
 const year = (f) => (f.d || '').slice(0, 4);
+
+// ---- Nerede izlenir (TMDB'nin JustWatch verisi, Türkiye) ----
+const WP_GROUPS = [['abo', 'Abonelikle'], ['ucretsiz', 'Ücretsiz'], ['reklamli', 'Reklamlı ücretsiz'], ['kira', 'Kirala'], ['satin', 'Satın al']];
+const SEARCH = [
+  [/netflix/i, (q) => `https://www.netflix.com/search?q=${q}`],
+  [/amazon|prime video/i, (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`],
+  [/disney/i, (q) => `https://www.disneyplus.com/tr-tr/search?q=${q}`],
+  [/apple tv/i, (q) => `https://tv.apple.com/tr/search?term=${q}`],
+  [/google play/i, (q) => `https://play.google.com/store/search?q=${q}&c=movies`],
+  [/youtube/i, (q) => `https://www.youtube.com/results?search_query=${q}`],
+  [/mubi/i, (q) => `https://mubi.com/tr/search/films?query=${q}`],
+];
+const providerUrl = (name, f) => { const m = SEARCH.find(([re]) => re.test(name)); return m ? m[1](encodeURIComponent(f.o || f.t)) : (f.wp?.link || `https://www.themoviedb.org/${f.k}/${f.id.slice(1)}/watch?locale=TR`); };
+const shortName = (n) => n.replace(/ Amazon Channel| Apple TV Channel| Standard with Ads| with Ads| Basic| Premium/gi, '').replace('Amazon Prime Video', 'Prime Video').replace('Disney Plus', 'Disney+');
+// Türkçe bulunma eki: Netflix'te, Disney+'ta, Prime Video'da ...
+const LOC = { netflix: "'te", 'disney+': "'ta", 'prime video': "'da", 'apple tv': "'de", 'apple tv+': "'ta", mubi: "'de", youtube: "'da", tabii: "'de", blutv: "'de", 'hbo max': "'ta", max: "'ta", puhutv: "'de", tod: "'da", exxen: "'de", 'tv+': "'ta", gain: "'de", 'google play movies': "'da", 'amazon video': "'da" };
+export const loc = (n) => {
+  const k = n.toLowerCase();
+  if (LOC[k]) return n + LOC[k];
+  const v = (k.match(/[aıoueiöü](?=[^aıoueiöü]*$)/) || ['e'])[0];
+  const hard = /[pçtkfhsşx]$/.test(k);
+  return n + "'" + (hard ? 't' : 'd') + ('aıou'.includes(v) ? 'a' : 'e');
+};
+export const mainProvider = (f) => { const p = f.wp?.ucretsiz?.[0] || f.wp?.reklamli?.[0] || f.wp?.abo?.[0]; return p ? shortName(p[1]) : ''; };
+const isFree = (f) => !!(f.wp?.ucretsiz || f.wp?.reklamli);
+function whereHTML(f) {
+  if (!f.wp || !WP_GROUPS.some(([k]) => f.wp[k])) return `<p class="note">Bu yapım şu anda Türkiye'deki dijital platformlarda yer almıyor${f.k === 'movie' && f.d && daysUntil(f.d) > -90 ? '; sinemalarda gösterimde olabilir' : ''}.</p>`;
+  return WP_GROUPS.filter(([k]) => f.wp[k]).map(([k, l]) => `<div class="cx-wpg"><h4>${l}</h4><div class="cx-wpl">${f.wp[k].map(([, n, logo]) => `
+    <a class="cx-wp" href="${esc(providerUrl(n, f))}" target="_blank" rel="noopener">${logo ? `<img src="${IMG}w92${esc(logo)}" alt="" loading="lazy">` : ''}<span>${esc(shortName(n))}</span></a>`).join('')}</div></div>`).join('')
+    + '<p class="note" style="margin-top:8px">Platform bilgisi: JustWatch (TMDB üzerinden), Türkiye. İzlemek için ilgili platformun üyeliği gerekebilir; ücretsiz olanlar üyeliksiz açılır.</p>';
+}
 const showVote = (f) => f.v > 0 && f.vc >= 20;
 const storeItem = (f) => ({ key: `cine_${f.id}`, id: f.id, type: 'cine', title: f.t, poster: f.p, backdrop: f.b, date: f.d, vote: f.v, genres: f.g });
 const chips = (f) => `<div class="cx-chips">${showVote(f) ? `<span class="cx-chip vote">★ ${f.v.toFixed(1)}</span>` : ''}${year(f) ? `<span class="cx-chip red">${year(f)}</span>` : ''}${f.g.length ? `<span class="cx-chip red">${esc(f.g.join(' · '))}</span>` : ''}${f.k === 'tv' ? '<span class="cx-chip">Dizi</span>' : ''}</div>`;
@@ -42,7 +73,7 @@ export function cxCard(f) {
   return `<a class="cx-card" href="#/sinema/${esc(f.id)}" data-cx="${esc(f.id)}" aria-label="${esc(f.t)}">
     <div class="cx-poster"><img data-src="${IMG}w342${esc(f.p)}" alt="" loading="lazy">
       ${showVote(f) ? `<span class="cx-vote">★ ${f.v.toFixed(1)}</span>` : ''}${year(f) ? `<span class="cx-year">${year(f)}</span>` : ''}
-      ${hasTr ? '<span class="cx-trbadge">TR fragman</span>' : ''}
+      ${mainProvider(f) ? `<span class="cx-wpbadge${isFree(f) ? ' free' : ''}">${esc(isFree(f) ? 'Ücretsiz · ' + mainProvider(f) : mainProvider(f))}</span>` : hasTr ? '<span class="cx-trbadge">TR fragman</span>' : ''}
       <span class="cx-ovtitle">${esc(f.t)}</span></div>
     <div class="cx-meta"><b>${esc(f.t)}</b><small>${esc(f.g.join(' • ') || (f.k === 'tv' ? 'Dizi' : 'Film'))}</small></div></a>`;
 }
@@ -125,6 +156,17 @@ export async function render(view, params, query = {}) {
     list.slice(0, 8).forEach((f) => used.add(f.id));
     rowsBox.appendChild(cxRow(title, list, `#/sinema?bolum=${k}${kind ? `&tur=${kind}` : ''}`));
   }
+  // Platform satırları: "Netflix'te", "Disney+'ta" ... ve ücretsiz olanlar
+  const all = Object.values(data.films).filter((f) => !kind || f.k === kind);
+  const free = all.filter(isFree);
+  const addAfter = (el, idx) => rowsBox.insertBefore(el, rowsBox.children[idx] || null);
+  if (free.length >= 3) addAfter(cxRow('Ücretsiz ve Yasal İzlenebilenler', free.slice(0, 20)), 1);
+  const cnt = {};
+  all.forEach((f) => (f.wp?.abo || []).forEach(([, n]) => { const k = shortName(n); cnt[k] = (cnt[k] || 0) + 1; }));
+  Object.entries(cnt).sort((a, b) => b[1] - a[1]).filter(([, c]) => c >= 4).slice(0, 5).forEach(([name], i) => {
+    const list = all.filter((f) => (f.wp?.abo || []).some(([, n]) => shortName(n) === name)).slice(0, 20);
+    addAfter(cxRow(`${loc(name)} İzlenebilenler`, list), 3 + i * 2);
+  });
   bindDetails(view, data);
 
   const heroBox = view.querySelector('[data-hero]');
@@ -139,6 +181,7 @@ export async function render(view, params, query = {}) {
       <p>${esc(f.ov)}</p>
       <div class="cx-actions">
         ${f.tr.length ? `<button class="btn btn-red" data-a="tr">${icon('play')} Fragmanı İzle</button>` : ''}
+        ${mainProvider(f) ? `<a class="btn btn-ghost" href="${esc(providerUrl((f.wp.ucretsiz || f.wp.reklamli || f.wp.abo)[0][1], f))}" target="_blank" rel="noopener">${icon('tv')} ${esc(loc(mainProvider(f)))} izle</a>` : ''}
         <button class="btn btn-ghost" data-a="list">${icon(store.inList('watchlist', `cine_${f.id}`) ? 'check' : 'plus')} Listeme Ekle</button>
         <button class="btn btn-ghost" data-a="info">${icon('info')} Detaylar</button>
       </div>
@@ -209,15 +252,18 @@ function detailEl(f, modal) {
         ${f.cast.length ? `<p class="cx-d-credit"><b>Oyuncular:</b> ${esc(f.cast.join(', '))}</p>` : ''}
         <div class="cx-actions">
           ${f.tr.length ? `<button class="btn btn-red" data-a="tr">${icon('play')} Fragman</button>` : ''}
+          ${mainProvider(f) ? `<a class="btn btn-ghost" href="${esc(providerUrl((f.wp.ucretsiz || f.wp.reklamli || f.wp.abo)[0][1], f))}" target="_blank" rel="noopener">${icon('tv')} ${esc(loc(mainProvider(f)))} izle</a>` : ''}
           <button class="btn btn-ghost" data-a="list" data-label="İzleme Listesi">${icon(store.inList('watchlist', `cine_${f.id}`) ? 'check' : 'plus')} İzleme Listesi</button>
           <button class="btn btn-ghost" data-a="fav">${icon(store.inList('favorites', `cine_${f.id}`) ? 'heartFill' : 'heart')} Favori</button>
         </div>
+        <h3 class="cx-d-h3">Nerede İzlenir?</h3>
+        ${whereHTML(f)}
         <h3 class="cx-d-h3">Fragmanlar</h3>
         ${groups.length ? groups.map(([tp, l]) => `<div class="cx-trg"><h4>${TR_LABEL[tp]}</h4><div class="cx-trl">${l.map((t) => `
           <button class="cx-tr" data-k="${esc(t.k)}"><span class="cx-tr-th"><img src="https://i.ytimg.com/vi/${esc(t.k)}/mqdefault.jpg" alt="" loading="lazy">${icon('play')}</span><span>${esc(t.n)}</span></button>`).join('')}</div></div>`).join('')
           : '<p class="note">Bu yapım için henüz fragman yayınlanmadı.</p>'}
         ${groups.length && !hasTr ? '<p class="note" style="margin-top:8px">Dağıtımcı henüz Türkçe dublaj ya da altyazılı fragman yayınlamadı; yalnızca orijinal fragman var.</p>' : ''}
-        <p class="note" style="margin-top:14px">Bu yapım CATFLIX'te yayınlanmıyor; yalnızca resmî fragmanları izlenebilir.</p>
+        <p class="note" style="margin-top:14px">Bu yapım CATFLIX'te yayınlanmıyor; yukarıdaki platformlarda yasal olarak izlenebilir, burada yalnızca resmî fragmanları oynatılır.</p>
       </div>
     </div>`;
   el.onclick = (e) => {

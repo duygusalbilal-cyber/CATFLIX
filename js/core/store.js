@@ -321,25 +321,35 @@ export const store = {
     return i < 0;
   },
   addHistory(item, extra = {}) {
-    const p = this.profile; if (!p) return;
-    p.history = p.history.filter((x) => x.key !== item.key);
+    const p = this._target();
+    p.history = (p.history || []).filter((x) => x.key !== item.key);
     p.history.unshift({ ...snap(item), ...extra, at: Date.now() });
     p.history = p.history.slice(0, 80);
-    this.touch();
+    if (this.profile) this.touch(); else this._saveGuest();
   },
   clearHistory() { if (!this.profile) return; this.profile.history = []; this.profile.progress = {}; this.touch(); },
   removeHistory(key) { if (!this.profile) return; this.profile.history = this.profile.history.filter((x) => x.key !== key); delete this.profile.progress[key]; this.touch(); },
+  // Giriş yapmamış kullanıcılar için ilerleme ve geçmiş cihazda (localStorage) tutulur
+  _guestData: null,
+  _guest() {
+    if (!this._guestData) { try { this._guestData = { progress: {}, history: [], ...JSON.parse(localStorage.getItem('catflix.guest') || '{}') }; } catch { this._guestData = { progress: {}, history: [] }; } }
+    return this._guestData;
+  },
+  _saveGuest: debounce(function () { try { localStorage.setItem('catflix.guest', JSON.stringify(store._guestData)); } catch {} }, 600),
+  _target() { return this.profile || this._guest(); },
   setProgress(key, data) {
-    const p = this.profile; if (!p) return;
+    const p = this._target();
+    p.progress ||= {};
     p.progress[key] = { ...data, at: Date.now() };
     const keys = Object.keys(p.progress);
     if (keys.length > 200) keys.sort((a, b) => p.progress[a].at - p.progress[b].at).slice(0, keys.length - 200).forEach((k) => delete p.progress[k]);
-    this.touch();
+    if (this.profile) this.touch(); else this._saveGuest();
   },
-  getProgress(key) { return this.profile?.progress?.[key] || null; },
+  getProgress(key) { return this._target()?.progress?.[key] || null; },
   continueWatching() {
-    const p = this.profile; if (!p) return [];
-    return p.history.filter((h) => { const pr = p.progress[h.key]; return pr && pr.d > 0 && pr.t / pr.d < 0.95 && pr.t > 10; })
+    const p = this._target(); if (!p?.history) return [];
+    return p.history.filter((h) => { const pr = p.progress?.[h.key]; return pr && pr.d > 0 && pr.t / pr.d < 0.95 && pr.t > 10; })
+      .sort((a, b) => (p.progress[b.key].at || 0) - (p.progress[a.key].at || 0))
       .map((h) => ({ ...h, progress: p.progress[h.key] }));
   },
   rate(key, v) { if (!this.profile) return; if (v) this.profile.ratings[key] = v; else delete this.profile.ratings[key]; this.touch(); },

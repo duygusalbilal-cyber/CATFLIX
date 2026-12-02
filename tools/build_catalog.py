@@ -734,7 +734,7 @@ def build_cinema(key):
     def detail(u):
         kind, mid = ids[u]
         try:
-            app = 'videos,credits,' + ('release_dates' if kind == 'movie' else 'content_ratings')
+            app = 'videos,credits,watch/providers,' + ('release_dates' if kind == 'movie' else 'content_ratings')
             d = tmdb_get(key, f'/{kind}/{mid}', append_to_response=app, include_video_language='tr,en,null')
         except Exception:
             return u, None
@@ -747,6 +747,15 @@ def build_cinema(key):
         vids = [v for v in (d.get('videos') or {}).get('results', []) if v.get('site') == 'YouTube' and v.get('type') in ('Trailer', 'Teaser')]
         tr = [{'k': v['key'], 'n': v.get('name') or 'Fragman', 'tp': trailer_kind(v), 'off': bool(v.get('official'))} for v in vids]
         tr.sort(key=lambda x: (order[x['tp']], not x['off'], 'teaser' in x['n'].lower()))
+        # Türkiye'de nerede izlenir (TMDB / JustWatch verisi)
+        wtr = ((d.get('watch/providers') or {}).get('results') or {}).get('TR') or {}
+        wp = {}
+        for typ, key2 in (('flatrate', 'abo'), ('free', 'ucretsiz'), ('ads', 'reklamli'), ('rent', 'kira'), ('buy', 'satin')):
+            lst = [[x['provider_id'], x['provider_name'], x.get('logo_path')] for x in sorted(wtr.get(typ) or [], key=lambda x: x.get('display_priority', 99))]
+            if lst:
+                wp[key2] = lst[:8]
+        if wp:
+            wp['link'] = wtr.get('link', '')
         crew = (d.get('credits') or {}).get('crew', [])
         if kind == 'movie':
             makers = [c['name'] for c in crew if c.get('job') == 'Director'][:2]
@@ -760,7 +769,7 @@ def build_cinema(key):
             'd': tr_date or d.get('release_date') or d.get('first_air_date') or '', 'trd': bool(tr_date), 'rt': rt,
             'ns': d.get('number_of_seasons') or 0, 'ne': d.get('number_of_episodes') or 0,
             'g': [g['name'] for g in d.get('genres', [])][:3], 'v': round(d.get('vote_average') or 0, 1), 'vc': d.get('vote_count') or 0,
-            'cast': [c['name'] for c in (d.get('credits') or {}).get('cast', [])[:6]], 'dir': makers, 'tr': tr[:8],
+            'cast': [c['name'] for c in (d.get('credits') or {}).get('cast', [])[:6]], 'dir': makers, 'tr': tr[:8], 'wp': wp,
         }
 
     with ThreadPoolExecutor(8) as ex:
@@ -778,6 +787,7 @@ def build_cinema(key):
     for f in items.values():
         f['tr'] = [t for t in f['tr'] if st.get(t['k']) not in ('blocked', 'gone')]
     stats = {k: sum(1 for f in items.values() if any(t['tp'] == k for t in f['tr'])) for k in order}
+    REPORT['sources']['sinema_nerede_izlenir'] = sum(1 for f in items.values() if f.get('wp'))
     REPORT['sources']['sinema_icerik'] = len(items)
     REPORT['sources']['sinema_fragman'] = stats
     write('sinema.json', {'generated': now_iso(), 'sections': {k: [i for i in v if i in items] for k, v in sections.items()}, 'films': items})

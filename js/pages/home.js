@@ -51,7 +51,7 @@ export async function render(view) {
 
   // ---------- Satırlar ----------
   const cw = store.continueWatching();
-  if (cw.length) rows.appendChild(rowEl({ title: `${store.profile.name} için İzlemeye Devam Et`, items: cw.map((c) => ({ ...c, progress: { ...c.progress, label: c.progress.season ? `S${c.progress.season} B${c.progress.episode}` : '' } })), wide: true }));
+  if (cw.length) rows.appendChild(rowEl({ title: store.profile ? `${store.profile.name} için İzlemeye Devam Et` : "İzlemeye Devam Et", items: cw.map((c) => ({ ...c, progress: { ...c.progress, label: c.progress.season ? `S${c.progress.season} B${c.progress.episode}` : '' } })), wide: true }));
 
   if (kids) {
     add('Çizgi Filmler', ytCat('cocuk'), { wide: true });
