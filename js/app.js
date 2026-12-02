@@ -186,6 +186,18 @@ function bindChrome() {
   });
 }
 
+// ---------- Satırların kaydırırken belirmesi ----------
+const revealIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+if (revealIO && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType !== 1) return;
+    (n.matches?.('.row') ? [n] : [...n.querySelectorAll?.('.row') || []]).forEach((r) => {
+      if (r.getBoundingClientRect().top < innerHeight) return; // ilk ekrandakiler hemen görünür
+      r.classList.add('reveal'); revealIO.observe(r);
+    });
+  }))).observe(view, { childList: true, subtree: true });
+}
+
 // ---------- Bildirimler (takip edilen diziler, vizyona girenler, yeni eklenenler) ----------
 let notifs = [];
 const setCount = (n) => { const c = topbar.querySelector('[data-count]'); if (!c) return; c.textContent = n; c.classList.toggle('hidden', !n); };

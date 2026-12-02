@@ -1,6 +1,7 @@
 // CATFLIX çerçevesinde resmî YouTube oynatıcısı (hak sahibinin kanalından yayın)
 import { esc, icon, html, toast } from '../core/utils.js';
 import { loadYT, thumb } from '../core/yt.js';
+import { playIntro, introPrefs } from '../ui/intro.js';
 
 /**
  * openYouTube({ id, list, title, channel, startAt, queue:[{id,title}], onProgress(t,d), onChange(id), onClose })
@@ -50,14 +51,21 @@ export function openYouTube(opts) {
     report(); cur = n.id; player?.loadVideoById?.(n.id); setTitle(n.id); opts.onChange?.(n.id);
   };
 
+  // Film açılışında CATFLIX jeneriği: oynatıcı arkada hazırlanır, jenerik bitince film başlar
+  const withIntro = opts.intro && introPrefs.get().on;
+  let introDone = !withIntro, ready = false;
+  const startIfReady = () => { if (introDone && ready && !closed) { try { player.playVideo(); } catch {} } };
+  if (withIntro) playIntro().then(() => { introDone = true; startIfReady(); });
+
   loadYT().then((YT) => {
     if (closed) return;
-    const vars = { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, hl: 'tr', cc_lang_pref: 'tr', iv_load_policy: 3, fs: 1, origin: location.origin };
+    const vars = { autoplay: withIntro ? 0 : 1, playsinline: 1, rel: 0, modestbranding: 1, hl: 'tr', cc_lang_pref: 'tr', iv_load_policy: 3, fs: 1, origin: location.origin };
     if (opts.startAt > 5) vars.start = Math.floor(opts.startAt);
     if (opts.list) { vars.listType = 'playlist'; vars.list = opts.list; }
     player = new YT.Player($('[data-yt]'), {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: opts.list ? undefined : cur, playerVars: vars,
       events: {
+        onReady: () => { ready = true; startIfReady(); },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) { fails = 0; clearNotice(); }
           if (e.data === YT.PlayerState.ENDED && queue.length > 1) go(1);

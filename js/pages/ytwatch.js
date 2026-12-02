@@ -17,7 +17,7 @@ export async function render(view, { col: colId, vid }) {
   const prog = store.getProgress(`yt_${first}`);
   let leaving = false;
   const p = openYouTube({
-    id: first, title: queue.find((q) => q.id === first)?.title || col.name, channel: col.name, queue,
+    id: first, title: queue.find((q) => q.id === first)?.title || col.name, channel: col.name, queue, intro: true,
     startAt: prog && prog.d && prog.t / prog.d < 0.95 ? prog.t : 0,
     onProgress: (t, d, id) => store.profile && store.setProgress(`yt_${id}`, { t, d }),
     onChange: (id) => { remember(id); history.replaceState(null, '', `#/yt/${colId}/${id}`); },

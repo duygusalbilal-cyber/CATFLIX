@@ -927,3 +927,70 @@ video.enh-hidden { opacity: 0; }
   .cx-trl{grid-template-columns:1fr 1fr}
   .tabbar a span{font-size:10px}
 }
+
+/* ================= Açılış jeneriği (kükreyen kedi) ================= */
+.cf-intro{position:fixed;inset:0;z-index:2000;background:#000;display:grid;place-items:center;overflow:hidden;animation:cfIn .25s ease both}
+.cf-intro.out{animation:cfOut .38s ease forwards}
+@keyframes cfIn{from{opacity:0}}
+@keyframes cfOut{to{opacity:0;transform:scale(1.04)}}
+.cf-rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,rgba(225,6,0,.22) 0 6deg,transparent 6deg 18deg);mask:radial-gradient(circle,#000 8%,transparent 55%);-webkit-mask:radial-gradient(circle,#000 8%,transparent 55%);animation:cfRays 9s linear infinite,cfFade .8s ease both}
+@keyframes cfRays{to{transform:rotate(360deg)}}
+@keyframes cfFade{from{opacity:0}}
+.cf-intro::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,60,40,.55),transparent 60%);opacity:0;animation:cfFlash .9s ease 1s both}
+@keyframes cfFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+.cf-stage{position:relative;width:min(72vmin,430px);aspect-ratio:1;margin-top:-12vh;animation:cfZoom 1s cubic-bezier(.16,1,.3,1) both}
+@keyframes cfZoom{from{transform:scale(.45);filter:blur(14px) brightness(.3);opacity:0}to{transform:scale(1);filter:none;opacity:1}}
+.cf-ring{position:absolute!important;inset:0;width:100%!important;height:100%!important;transform-origin:50% 50%;overflow:visible;animation:cfSpin 18s linear infinite}
+.cf-ring text{font:800 15px Montserrat,Outfit,sans-serif;letter-spacing:4.2px;fill:#f1c766}
+@keyframes cfSpin{to{transform:rotate(-360deg)}}
+.cf-cat{position:absolute;inset:12%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #0008,0 0 60px rgba(225,6,0,.55),inset 0 0 40px #000;animation:cfRoar 1.6s cubic-bezier(.3,1.6,.5,1) 1s both}
+.cf-cat img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes cfRoar{
+  0%{transform:scale(1)}
+  8%{transform:scale(1.1) translate(-1.5%,1%) rotate(-1.5deg)}
+  14%{transform:scale(1.12) translate(1.5%,-1%) rotate(1.2deg)}
+  20%{transform:scale(1.11) translate(-1%,.5%) rotate(-1deg)}
+  28%{transform:scale(1.12) translate(1%,0) rotate(.8deg)}
+  36%{transform:scale(1.1) translate(-.6%,.4%) rotate(-.5deg)}
+  60%{transform:scale(1.08)}
+  100%{transform:scale(1.04)}
+}
+.cf-eye{position:absolute;left:50.3%;top:40%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,240,220,.95) 0 4%,rgba(255,40,20,.85) 12%,rgba(255,0,0,.25) 34%,transparent 62%);mix-blend-mode:screen;opacity:0;animation:cfEye 3.2s ease 1s both}
+@keyframes cfEye{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}30%{opacity:.75;transform:translate(-50%,-50%) scale(.9)}100%{opacity:.6;transform:translate(-50%,-50%) scale(.85)}}
+.cf-shine{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 48%,transparent 60%);transform:translateX(-120%);animation:cfShine 1.1s ease .35s both}
+@keyframes cfShine{to{transform:translateX(120%)}}
+.cf-waves{position:absolute;inset:12%}
+.cf-waves i{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,50,30,.8);opacity:0;animation:cfWave 1.5s cubic-bezier(.2,.7,.3,1) both}
+.cf-waves i:nth-child(1){animation-delay:1.05s}.cf-waves i:nth-child(2){animation-delay:1.3s}.cf-waves i:nth-child(3){animation-delay:1.55s}
+@keyframes cfWave{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.1);border-width:1px}}
+.cf-brand{position:absolute;left:0;right:0;bottom:calc(16vh + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
+.cf-brand .brand-word{font-size:clamp(44px,10vw,76px);animation:cfBrand .9s cubic-bezier(.16,1,.3,1) 2.1s both}
+.cf-brand small{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#cfcfd4;animation:cfFade .7s ease 2.6s both}
+@keyframes cfBrand{from{opacity:0;letter-spacing:.5em;transform:translateY(24px);filter:blur(8px)}to{opacity:1}}
+.cf-ctrl{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.cf-ctrl button{height:40px;min-width:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(20,20,20,.7);color:#fff;font:700 14px Outfit,sans-serif;cursor:pointer;backdrop-filter:blur(8px)}
+.cf-ctrl .cf-snd{padding:0}
+
+/* Açılış ekranı: canlı logo */
+.splash-logo img{animation:splashGlow 1.6s ease-in-out infinite alternate,splashBreath 3.2s ease-in-out infinite}
+@keyframes splashBreath{50%{transform:scale(1.04) rotate(-.6deg)}}
+.splash::before{content:"";position:absolute;inset:-40%;background:repeating-conic-gradient(rgba(225,6,0,.12) 0 5deg,transparent 5deg 16deg);mask:radial-gradient(circle,#000 6%,transparent 50%);-webkit-mask:radial-gradient(circle,#000 6%,transparent 50%);animation:cfRays 12s linear infinite}
+.splash-logo{position:relative}
+.splash-logo::after{content:"";position:absolute;left:50%;top:0;width:150px;height:150px;transform:translateX(-50%);border-radius:34px;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.4) 48%,transparent 60%);background-size:250% 100%;animation:splashShine 2.2s ease-in-out infinite;pointer-events:none}
+@keyframes splashShine{from{background-position:120% 0}to{background-position:-120% 0}}
+
+/* Üst menüdeki logo: canlı parıltı */
+.topbar .logo img{transition:transform .35s var(--ease),filter .35s}
+.topbar .logo:hover img{transform:scale(1.08) rotate(-4deg);filter:drop-shadow(0 0 10px rgba(225,6,0,.8))}
+@media (prefers-reduced-motion:reduce){.cf-rays,.cf-ring,.splash::before,.splash-logo img,.splash-logo::after{animation:none!important}}
+.splash{overflow:hidden}
+
+/* Satırlar kaydırırken yumuşakça belirir; kartlar kırmızı ışıkla parlar */
+.row.reveal{opacity:0;transform:translateY(26px)}
+.row.reveal.in{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease)}
+@media (hover:hover){
+  .card:hover .poster-wrap,.cx-card:hover{box-shadow:0 14px 40px rgba(225,6,0,.28),0 0 0 1.5px rgba(225,6,0,.55)}
+}
+.row-title::before{animation:titleBar 2.8s ease-in-out infinite}
+@keyframes titleBar{50%{box-shadow:0 0 14px rgba(225,6,0,.9)}}
+@media (prefers-reduced-motion:reduce){.row.reveal{opacity:1;transform:none}}

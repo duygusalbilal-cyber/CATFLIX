@@ -1,6 +1,7 @@
 // Hesabım: kullanıcı bilgileri, profil tercihleri, izleme geçmişi, oturum
 import { store } from '../core/store.js';
 import { esc, icon, avatarSrc, toast, confirmDialog, fmtDate } from '../core/utils.js';
+import { introPrefs, playIntro } from '../ui/intro.js';
 
 export async function render(view) {
   if (!store.user) { location.hash = '#/giris?r=%23%2Fhesap'; return; }
@@ -23,8 +24,15 @@ export async function render(view) {
       <dt>Yaş sınırı</dt><dd>${p.maxAge >= 18 ? 'Tüm içerikler' : p.maxAge + ' yaş'}</dd>
       <dt>Oluşturulma</dt><dd>${fmtDate(new Date(p.createdAt))}</dd>
     </dl><div class="filters" style="margin:16px 0 0"><a class="btn btn-outline btn-sm" href="#/listem?sekme=history">${icon('clock')} Geçmişi görüntüle</a><button class="btn btn-danger btn-sm" data-clear>${icon('trash')} İzleme geçmişini temizle</button></div></div>` : ''}
+    <div class="info-card"><h3>${icon('film')} Film açılış jeneriği</h3><p class="note" style="margin:0 0 12px">Her film başlamadan önce CATFLIX kedisi kükrer.</p>
+      <label class="switch"><input type="checkbox" data-intro ${introPrefs.get().on ? 'checked' : ''}><span class="sl"></span>Jeneriği göster</label>
+      <label class="switch" style="margin-left:18px"><input type="checkbox" data-introsnd ${introPrefs.get().sound ? 'checked' : ''}><span class="sl"></span>Kükreme sesi</label>
+      <p style="margin-top:12px"><button class="btn btn-outline btn-sm" data-introtest>${icon('play')} Şimdi izle</button></p></div>
     <div class="info-card"><h3>${icon('upload')} Kendi videonu oynat</h3><p class="note" style="margin:0 0 12px">Cihazındaki bir videoyu veya izleme hakkına sahip olduğun bir yayın bağlantısını CATFLIX oynatıcısıyla aç.</p><a class="btn btn-outline btn-sm" href="#/izle/yerel">${icon('play')} Oynatıcıyı aç</a></div>
   </div></div>`;
+  view.querySelector('[data-intro]').onchange = (e) => { introPrefs.set({ on: e.target.checked }); toast(e.target.checked ? 'Jenerik açıldı' : 'Jenerik kapatıldı', 'ok'); };
+  view.querySelector('[data-introsnd]').onchange = (e) => introPrefs.set({ sound: e.target.checked });
+  view.querySelector('[data-introtest]').onclick = () => { const on = introPrefs.get().on; introPrefs.set({ on: true }); playIntro().finally(() => introPrefs.set({ on })); };
   view.querySelector('[data-logout]').onclick = async () => { await store.logout(); toast('Çıkış yapıldı'); location.hash = '#/'; };
   view.querySelector('[data-clear]')?.addEventListener('click', async () => { if (await confirmDialog('İzleme geçmişini temizle', 'Bu profilin izleme geçmişi ve kaldığın yer bilgileri silinecek.', 'Temizle')) { store.clearHistory(); toast('Temizlendi', 'ok'); render(view); } });
 }
