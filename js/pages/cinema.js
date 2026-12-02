@@ -48,7 +48,7 @@ const SEARCH = [
 const providerUrl = (name, f) => { const m = SEARCH.find(([re]) => re.test(name)); return m ? m[1](encodeURIComponent(f.o || f.t)) : (f.wp?.link || `https://www.themoviedb.org/${f.k}/${f.id.slice(1)}/watch?locale=TR`); };
 const shortName = (n) => n.replace(/ Amazon Channel| Apple TV Channel| Standard with Ads| with Ads| Basic| Premium/gi, '').replace('Amazon Prime Video', 'Prime Video').replace('Disney Plus', 'Disney+');
 // Türkçe bulunma eki: Netflix'te, Disney+'ta, Prime Video'da ...
-const LOC = { netflix: "'te", 'disney+': "'ta", 'prime video': "'da", 'apple tv': "'de", 'apple tv+': "'ta", mubi: "'de", youtube: "'da", tabii: "'de", blutv: "'de", 'hbo max': "'ta", max: "'ta", puhutv: "'de", tod: "'da", exxen: "'de", 'tv+': "'ta", gain: "'de", 'google play movies': "'da", 'amazon video': "'da" };
+const LOC = { netflix: "'te", 'disney+': "'ta", 'prime video': "'da", 'apple tv': "'de", 'apple tv+': "'ta", mubi: "'de", youtube: "'da", tabii: "'de", blutv: "'de", 'hbo max': "'ta", max: "'ta", puhutv: "'de", tod: "'da", 'tod tv': "'de", tivibu: "'da", exxen: "'de", 'tv+': "'ta", gain: "'de", 'google play movies': "'da", 'amazon video': "'da" };
 export const loc = (n) => {
   const k = n.toLowerCase();
   if (LOC[k]) return n + LOC[k];
