@@ -1,8 +1,6 @@
 // CATFLIX kütüphanesi — sunucu tarafında derlenen data/*.json dosyalarını okur.
 // Hiçbir API anahtarı gerektirmez. Tüm içerikler yasal kaynaklıdır:
-//  • vod.json     Internet Archive: kamu malı / Creative Commons filmler ve diziler
-//  • media.json   Açık lisanslı belgeseller (Wikimedia Commons vb.)
-//  • youtube.json Hak sahiplerinin resmî YouTube kanalları
+//  • youtube.json Hak sahiplerinin resmî YouTube kanalları (filmler, diziler, çizgi filmler, belgeseller)
 //  • live.json    Yayıncıların ücretsiz yayınladığı canlı TV kanalları
 import { store } from './store.js';
 
@@ -23,7 +21,7 @@ const safe = (name) => loadData(name).catch((e) => { logError('data', e.message)
 export const GENRE_LABELS = {
   aksiyon: 'Aksiyon', macera: 'Macera', komedi: 'Komedi', dram: 'Dram', korku: 'Korku', gerilim: 'Gerilim', bilimkurgu: 'Bilim Kurgu',
   fantastik: 'Fantastik', romantik: 'Romantik', polisiye: 'Polisiye', animasyon: 'Animasyon', savas: 'Savaş', tarihi: 'Tarihî',
-  aile: 'Aile', western: 'Western', muzikal: 'Müzikal', sessiz: 'Sessiz Sinema',
+  aile: 'Aile', western: 'Western', muzikal: 'Müzikal',
 };
 
 const TMDB_IMG = 'https://image.tmdb.org/t/p/';
@@ -56,7 +54,8 @@ export function mediaItem(m) {
 }
 export function ytItem(colId, col, v) {
   return { key: `yt_${v.id}`, id: v.id, type: 'yt', col: colId, title: cleanYt(v.t, col.name), backdrop: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
-    poster: '', overview: col.desc, badge: col.name, kind: col.kind, runtime: v.d || 0, genres: [], views: v.v || 0, kids: !!col.kids };
+    poster: '', overview: col.desc, badge: col.name, kind: col.kind, runtime: v.d || 0, genres: v.g || [], g: v.g || [], views: v.v || 0, kids: !!col.kids,
+    original: '', year: '', short: false, cat: col.cat };
 }
 export function cleanYt(s, chName = '') {
   if (!s) return '';
@@ -79,19 +78,20 @@ export function cleanYt(s, chName = '') {
 // ---------- kütüphane ----------
 let libP;
 export function library() {
-  libP ||= Promise.all([safe('vod'), safe('media'), safe('youtube'), safe('live')]).then(([vod, media, yt, live]) => {
+  libP ||= Promise.all([safe('youtube'), safe('live')]).then(([yt, live]) => {
     const badSet = bad();
-    const films = (vod?.films || []).map((v, i) => vodItem({ ...v, _i: i })).filter((x) => !badSet.has(x.key));
-    const series = (vod?.series || []).map((v, i) => vodItem({ ...v, _i: i }, true)).filter((x) => !badSet.has(x.key));
-    const medias = (media?.items || []).map(mediaItem).filter((x) => !badSet.has(x.key));
     const ytCols = yt?.collections || {};
     const ytCats = yt?.categories || [];
     const youtube = {};
     for (const [id, c] of Object.entries(ytCols)) youtube[id] = { ...c, items: (c.videos || []).map((v) => ytItem(id, c, v)).filter((x) => !badSet.has(x.key)) };
+    // Filmler: resmî kanallardaki tam filmler, izlenmeye göre sıralı
+    const films = Object.values(youtube).filter((c) => c.kind === 'film').flatMap((c) => c.items)
+      .sort((a, b) => b.views - a.views).map((x, i) => ({ ...x, rank: i, n: i }));
+    films.forEach((f) => { youtube[f.col].items[youtube[f.col].items.findIndex((x) => x.key === f.key)] = f; });
     const byKey = new Map();
-    [...films, ...series, ...medias, ...Object.values(youtube).flatMap((c) => c.items)].forEach((x) => byKey.set(x.key, x));
-    return { films, series, medias, youtube, ytCats, live: live?.channels || [], liveSources: live?.sources || [], byKey,
-      generated: { vod: vod?.generated, yt: yt?.generated, live: live?.generated }, vodSource: vod?.source };
+    Object.values(youtube).flatMap((c) => c.items).forEach((x) => byKey.set(x.key, x));
+    return { films, series: [], medias: [], youtube, ytCats, live: live?.channels || [], liveSources: live?.sources || [], byKey,
+      generated: { yt: yt?.generated, live: live?.generated } };
   });
   return libP;
 }
@@ -99,7 +99,7 @@ export function resetLibrary() { libP = null; cache.clear(); }
 
 // Kategoriye göre (tekrarsız) filmler
 export function byGenre(lib, genre, { primaryOnly = false } = {}) {
-  return lib.films.filter((f) => !f.short && (primaryOnly ? f.g[0] === genre : f.g.includes(genre)));
+  return lib.films.filter((f) => (primaryOnly ? f.g[0] === genre : f.g.includes(genre)));
 }
 
 // Hata günlüğü (yönetim panelinde görüntülenir)

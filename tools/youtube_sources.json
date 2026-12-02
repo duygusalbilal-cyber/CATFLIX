@@ -11,6 +11,14 @@
       "label": "Türk Filmleri"
     },
     {
+      "key": "yeni-turk",
+      "label": "Yeni Türk Filmleri"
+    },
+    {
+      "key": "dublaj",
+      "label": "Türkçe Dublaj Filmler"
+    },
+    {
       "key": "turk-dizi",
       "label": "Türk Dizileri"
     },
@@ -43,7 +51,10 @@
         "https://www.youtube.com/@ArzuFilm/videos",
         "https://www.youtube.com/@arzufilm/videos"
       ],
-      "desc": "Ertem Eğilmez'in Arzu Film arşivinden Yeşilçam klasikleri."
+      "desc": "Ertem Eğilmez'in Arzu Film arşivinden Yeşilçam klasikleri.",
+      "genres": [
+        "komedi"
+      ]
     },
     {
       "id": "erlerfilm",
@@ -67,7 +78,85 @@
         "kind": "dizi",
         "min_duration": 1500,
         "desc": "Erler Film yapımı diziler."
+      },
+      "genres": [
+        "dram"
+      ]
+    },
+    {
+      "id": "avsarfilm",
+      "name": "Avşar Film",
+      "cat": "yeni-turk",
+      "kind": "film",
+      "min_duration": 3600,
+      "min_followers": 1000000,
+      "name_match": "av[sş]ar",
+      "urls": [
+        "https://www.youtube.com/@AvsarFilm/videos",
+        "https://www.youtube.com/@avsarfilm/videos",
+        "https://www.youtube.com/c/AvsarFilm/videos",
+        "https://www.youtube.com/user/avsarfilm/videos"
+      ],
+      "desc": "Avşar Film'in resmî kanalından yeni dönem Türk filmleri.",
+      "max": 800,
+      "split": {
+        "pattern": "\\d+\\.?\\s*bölüm",
+        "id": "avsardizi",
+        "name": "Avşar Film Dizileri",
+        "cat": "turk-dizi",
+        "kind": "dizi",
+        "min_duration": 1800,
+        "desc": "Avşar Film yapımı diziler."
       }
+    },
+    {
+      "id": "fanatikyerli",
+      "name": "Fanatik Film Yerli",
+      "cat": "yeni-turk",
+      "kind": "film",
+      "min_duration": 3600,
+      "min_followers": 500000,
+      "name_match": "fanatik",
+      "urls": [
+        "https://www.youtube.com/@FanatikFilmYerli/videos",
+        "https://www.youtube.com/@fanatikfilmyerli/videos",
+        "https://www.youtube.com/c/FanatikFilmYerli/videos"
+      ],
+      "desc": "Fanatik Film'in yerli film kanalı; yayın hakları kanala ait.",
+      "max": 800,
+      "exclude_series": true
+    },
+    {
+      "id": "fanatikfilm",
+      "name": "Fanatik Film",
+      "cat": "dublaj",
+      "kind": "film",
+      "min_duration": 3600,
+      "min_followers": 200000,
+      "name_match": "fanatik",
+      "urls": [
+        "https://www.youtube.com/channel/UCwNFFNp-pS_3jN3e1d6xBWg/videos",
+        "https://www.youtube.com/@FanatikFilm/videos"
+      ],
+      "desc": "Fanatik Film'in resmî kanalından Türkçe dublajlı yabancı filmler.",
+      "max": 800,
+      "include": "dublaj|türkçe"
+    },
+    {
+      "id": "25film",
+      "name": "25 Film",
+      "cat": "yeni-turk",
+      "kind": "film",
+      "min_duration": 3600,
+      "min_followers": 300000,
+      "name_match": "25",
+      "urls": [
+        "https://www.youtube.com/@25Film/videos",
+        "https://www.youtube.com/@25film/videos",
+        "https://www.youtube.com/c/25Film/videos"
+      ],
+      "desc": "25 Film'in resmî kanalından Türk filmleri.",
+      "max": 800
     },
     {
       "id": "avrupayakasi",

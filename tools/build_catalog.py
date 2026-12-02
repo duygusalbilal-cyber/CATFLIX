@@ -505,6 +505,8 @@ def build_youtube():
             if exc.search(title):
                 continue
             item = {'id': vid, 't': title, 'd': int(dur), 'v': e.get('view_count') or 0}
+            if col['kind'] == 'film':
+                item['g'] = yt_genres(title, col.get('genres'))
             if split_re and split_re.search(title):  # aynı kanaldaki diziler ayrı rafa
                 if dur >= split.get('min_duration', 600):
                     seen.add(vid)
@@ -513,6 +515,8 @@ def build_youtube():
             if dur and dur < col.get('min_duration', 600):
                 continue  # kısa klip, fragman veya hatalı yükleme
             if inc and not inc.search(title):
+                continue
+            if col.get('exclude_series') and re.search(r'\d+\.?\s*b[öo]l[üu]m', unicodedata.normalize('NFC', title), re.I):
                 continue
             seen.add(vid)
             vids.append(item)
@@ -526,6 +530,27 @@ def build_youtube():
         log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
     curate_series(cfg, out)
     write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})
+
+
+YT_GENRES = [
+    ('komedi', r'komedi|comedy|güldüren'),
+    ('aksiyon', r'aksiyon|action|dövüş|fight'),
+    ('gerilim', r'gerilim|thriller|suç filmi|polisiye'),
+    ('korku', r'korku|horror|gerilim-korku'),
+    ('romantik', r'romantik|romance|aşk filmi'),
+    ('dram', r'\bdram|drama'),
+    ('macera', r'macera|adventure'),
+    ('bilimkurgu', r'bilim ?kurgu|sci-?fi'),
+    ('aile', r'aile filmi|family'),
+    ('savas', r'savaş filmi|\bwar\b'),
+    ('tarihi', r'tarihi film|tarih filmi'),
+]
+
+
+def yt_genres(title, default):
+    t = unicodedata.normalize('NFC', title).lower()
+    g = [k for k, rx in YT_GENRES if re.search(rx, t)]
+    return g or list(default or [])
 
 
 EP_RE = re.compile(r'(\d+)\.?\s*b[öo]l[üu]m', re.I)
@@ -590,9 +615,10 @@ def main():
     if not only or 'live' in only:
         ch, tvg = build_live()
         build_epg(ch, tvg)
-    if not only or 'vod' in only:
+    # Kamu malı / açık lisanslı arşiv içerikleri (Internet Archive, Wikimedia) kullanıcı isteğiyle kaldırıldı.
+    if 'vod' in only:
         build_vod(tmdb_key)
-    if not only or 'media' in only:
+    if 'media' in only:
         build_media()
     if not only or 'youtube' in only:
         build_youtube()

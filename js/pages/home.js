@@ -23,7 +23,7 @@ export async function render(view) {
 
   let lib;
   try { lib = await library(); } catch { lib = null; }
-  if (!lib || (!lib.films.length && !lib.live.length && !Object.keys(lib.youtube).length)) {
+  if (!lib || (!lib.live.length && !Object.keys(lib.youtube).length)) {
     hero.remove();
     rows.classList.add('no-hero');
     rows.innerHTML = `<div class="page">${emptyState('warn', 'İçerikler şu anda yüklenemedi', 'Bağlantını kontrol edip sayfayı yenile. Sorun sürerse katalog güncelleniyor olabilir.', '<button class="btn btn-red btn-sm" style="margin-top:12px" onclick="location.reload()">Yenile</button>')}</div>`;
@@ -41,12 +41,12 @@ export async function render(view) {
 
   const yt = lib.youtube;
   const ytCat = (cat) => interleaveMany(Object.values(yt).filter((c) => c.cat === cat).map((c) => c.items));
-  const featuredFilms = lib.films.filter((f) => !f.short && f.overview.length > 60);
+  const films = lib.films;
 
   // ---------- Banner ----------
-  const heroItems = [...ytCat('yesilcam').slice(0, 2), ...ytCat('turk-film').slice(0, 1), ...featuredFilms.filter((f) => f.backdrop).slice(0, 3), ...featuredFilms.slice(0, 6)]
+  const heroItems = [...ytCat('yeni-turk').slice(0, 3), ...ytCat('yesilcam').slice(0, 2), ...ytCat('dublaj').slice(0, 1), ...ytCat('turk-film').slice(0, 1)]
     .filter((x, i, a) => a.findIndex((y) => y.key === x.key) === i).filter((x) => !kids || isKidsItem(x)).slice(0, 6);
-  drawHero(hero, heroItems.length ? heroItems : lib.films.slice(0, 1));
+  drawHero(hero, heroItems.length ? heroItems : films.slice(0, 1));
   heroItems.forEach((x) => used.add(x.key));
 
   // ---------- Satırlar ----------
@@ -55,33 +55,30 @@ export async function render(view) {
 
   if (kids) {
     add('Çizgi Filmler', ytCat('cocuk'), { wide: true });
-    add('Animasyon Klasikleri', byGenre(lib, 'animasyon'));
-    add('Kısa Çizgi Filmler', lib.films.filter((f) => f.short && f.g.includes('animasyon')));
+    add('Aile Filmleri', byGenre(lib, 'aile'), { wide: true });
     add('Belgeseller', ytCat('belgesel-tr'), { wide: true });
     return;
   }
 
-  add('Yeşilçam Klasikleri', ytCat('yesilcam'), { wide: true, more: '#/ucretsiz/yesilcam', tag: 'TÜRKÇE' });
-  add('Trend Filmler', featuredFilms, { more: '#/filmler' });
-  add('Türk Dizileri', ytCat('turk-dizi'), { wide: true, more: '#/ucretsiz/turk-dizi', tag: 'TÜRKÇE' });
-  add('Popüler Diziler', lib.series.filter((s) => s.tv), { more: '#/diziler' });
-  add('Türk Filmleri', ytCat('turk-film'), { wide: true, more: '#/ucretsiz/turk-film', tag: 'TÜRKÇE' });
-  add('Son Eklenen Filmler', lib.films.filter((f) => !f.short).sort((a, b) => b.n - a.n), { more: '#/filmler?sirala=yeni' });
-  add('Nostalji Dizileri', ytCat('nostalji'), { wide: true, more: '#/ucretsiz/nostalji' });
-  add('Yeni Diziler', lib.series.filter((s) => !s.tv).sort((a, b) => (b.year || 0) - (a.year || 0)), { more: '#/diziler' });
+  const W = { wide: true };
+  add('En Çok İzlenen Filmler', films, { ...W, more: '#/filmler' });
+  add('Yeni Türk Filmleri', ytCat('yeni-turk'), { ...W, more: '#/ucretsiz/yeni-turk', tag: 'TÜRKÇE' });
+  add('Komedi Filmleri', byGenre(lib, 'komedi'), { ...W, more: '#/filmler?tur=komedi' });
+  add('Türk Dizileri', ytCat('turk-dizi'), { ...W, more: '#/ucretsiz/turk-dizi', tag: 'TÜRKÇE' });
+  add('Aksiyon Filmleri', byGenre(lib, 'aksiyon'), { ...W, more: '#/filmler?tur=aksiyon' });
+  add('Türkçe Dublaj Filmler', ytCat('dublaj'), { ...W, more: '#/ucretsiz/dublaj' });
+  add('Yeşilçam Klasikleri', ytCat('yesilcam'), { ...W, more: '#/ucretsiz/yesilcam', tag: 'TÜRKÇE' });
+  add('Nostalji Dizileri', ytCat('nostalji'), { ...W, more: '#/ucretsiz/nostalji' });
   liveRow(rows, lib);
-  add('Aksiyon ve Western', [...byGenre(lib, 'aksiyon', { primaryOnly: true }), ...byGenre(lib, 'western', { primaryOnly: true }), ...byGenre(lib, 'aksiyon')], { more: '#/filmler?tur=aksiyon' });
-  add('Komedi Filmleri', byGenre(lib, 'komedi'), { more: '#/filmler?tur=komedi' });
-  add('Korku Filmleri', byGenre(lib, 'korku'), { more: '#/filmler?tur=korku' });
-  add('Bilim Kurgu Filmleri', byGenre(lib, 'bilimkurgu'), { more: '#/filmler?tur=bilimkurgu' });
-  add('Polisiye ve Kara Film', byGenre(lib, 'polisiye'), { more: '#/filmler?tur=polisiye' });
-  add('Gerilim', byGenre(lib, 'gerilim'), { more: '#/filmler?tur=gerilim' });
-  add('Animasyon ve Çocuk', [...ytCat('cocuk'), ...byGenre(lib, 'animasyon')], { more: '#/filmler?tur=animasyon' });
-  add('Belgeseller', [...ytCat('belgesel-tr'), ...lib.medias.filter((m) => m.cat === 'Documentaries')], { wide: true, more: '#/belgesel' });
-  add('Dram', byGenre(lib, 'dram'), { more: '#/filmler?tur=dram' });
-  add('Romantik', byGenre(lib, 'romantik'), { more: '#/filmler?tur=romantik' });
-  add('Savaş Filmleri', byGenre(lib, 'savas'), { more: '#/filmler?tur=savas' });
-  add('Macera', byGenre(lib, 'macera'), { more: '#/filmler?tur=macera' });
+  add('Gerilim ve Polisiye', byGenre(lib, 'gerilim'), { ...W, more: '#/filmler?tur=gerilim' });
+  add('Korku Filmleri', byGenre(lib, 'korku'), { ...W, more: '#/filmler?tur=korku' });
+  add('Romantik Filmler', byGenre(lib, 'romantik'), { ...W, more: '#/filmler?tur=romantik' });
+  add('Dram', byGenre(lib, 'dram'), { ...W, more: '#/filmler?tur=dram' });
+  add('Aile Filmleri', byGenre(lib, 'aile'), { ...W, more: '#/filmler?tur=aile' });
+  add('Macera', byGenre(lib, 'macera'), { ...W, more: '#/filmler?tur=macera' });
+  add('Türk Filmleri', ytCat('turk-film'), { ...W, more: '#/ucretsiz/turk-film', tag: 'TÜRKÇE' });
+  add('Çizgi Filmler', ytCat('cocuk'), { ...W, more: '#/ucretsiz/cocuk' });
+  add('Belgeseller', ytCat('belgesel-tr'), { ...W, more: '#/belgesel' });
 
   // ---------- TMDB keşif satırları (yalnızca bilgi ve fragman; anahtar tanımlıysa) ----------
   if (hasKey()) {
@@ -126,7 +123,7 @@ function drawHero(hero, slides) {
       <img class="hero-poster" src="${esc(isYt ? s.backdrop : s.posterHi || s.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">
       ${!isYt && !s.backdrop && s.poster ? `<img class="hero-side-poster" src="${esc(s.posterHi || s.poster)}" alt="" referrerpolicy="no-referrer">` : ''}
       <div class="hero-content">
-        <div class="hero-kicker">${i === 0 ? 'Öne Çıkan' : isYt ? 'Ücretsiz · Resmî Kanal' : 'Ücretsiz · Yasal'}</div>
+        <div class="hero-kicker">${i === 0 ? 'Öne Çıkan' : 'Ücretsiz · Resmî Kanal'}</div>
         <h1 class="hero-title">${esc(s.title)}</h1>
         <div class="hero-meta">${meta}</div>
         <p class="hero-overview">${esc(s.overview || '')}</p>
