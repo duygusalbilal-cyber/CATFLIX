@@ -82,6 +82,7 @@ export function cleanYt(s, chName = '') {
   if (chName) t = t.replace(new RegExp(`\\s*[-–]\\s*${chName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '');
   t = t.replace(/\s*\([^)]*\)/g, '').replace(/\s+(4k|full hd|restored|remastered)\b.*$/i, '').replace(/\s{2,}/g, ' ').trim();
   t = t.replace(/\s+[-–—]\s+[^-–—]*[&,][^-–—]*$/, '').replace(/\s*[-–—]\s*$/, '').trim();
+  t = t.replace(/\s+I\s+.*$/, '').replace(/\s+((türk|yerli)\s+)?((komedi|dram|korku|aksiyon|romantik)\s+)?(filmi?\s+)?(hd\s+|full\s+)*[iİ]zle$/iu, '').trim();
   t = TR_TITLES[t.toLowerCase()] || t;
   // TAMAMI BÜYÜK HARF başlıkları düzelt
   if (t.length > 4 && t === t.toLocaleUpperCase('tr')) t = t.toLocaleLowerCase('tr').replace(/(^|[\s(.'-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('tr'));

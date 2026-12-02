@@ -564,10 +564,11 @@ def series_name(title):
 
 
 def film_key(title):
-    t = unicodedata.normalize('NFC', title).lower()
+    t = unicodedata.normalize('NFC', title).lower().replace('i\u0307', 'i')
     t = re.sub(r'^(bir .{2,40}? (filmi|klasiği)|karşınızda .{2,80}? filmi|.{2,40}?bir film\s*[-–])\s*:?\s*', '', t)
     t = re.split(r'\s[|｜]\s|\s[-–]\s', t)[0]
     t = re.sub(r'\(.*?\)|\[.*?\]', '', t)
+    t = re.sub(r'\s+i\s+.*$|\s+((türk|yerli)\s+)?((komedi|dram|korku|aksiyon|romantik)\s+)?(filmi?\s+)?(hd\s+|full\s+)*izle$', '', t)
     return re.sub(r'[^0-9a-zçğıöşü]', '', t)
 
 
