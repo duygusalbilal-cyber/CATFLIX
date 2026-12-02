@@ -268,3 +268,8 @@ window.addEventListener('catflix:settings', () => { if (hasKey()) genres().catch
 
 export { router, refreshNotifs };
 export const appSettings = settings;
+
+// Güncellemelerin tarayıcı önbelleğine takılmadan hemen görünmesi için
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+}
