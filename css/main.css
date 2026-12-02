@@ -622,7 +622,7 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; dis
   .topbar-right { gap: 4px; }
 
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
     height: calc(var(--tabbar-h) + var(--safe-b)); padding-bottom: var(--safe-b);
     background: rgba(0,0,0,.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line);
   }
@@ -858,3 +858,38 @@ video.enh-hidden { opacity: 0; }
 .yt-blocked p{color:var(--muted,#aaa);font-size:14px;line-height:1.5}
 .yt-b-ico svg{width:44px;height:44px;color:var(--red,#e10600)}
 .yt-b-act{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+
+/* Sinema */
+.cine-card .poster-wrap{aspect-ratio:2/3}
+.cine-card .badges{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px}
+.cine-card .badges .pill{font-size:10.5px;padding:3px 7px}
+.row-track .cine-card{flex:0 0 clamp(130px,30vw,190px)}
+.cine-hero{position:relative;min-height:min(62vh,560px);display:flex;align-items:flex-end;overflow:hidden}
+ .cine-hero::before{content:"";position:absolute;inset:0;background:var(--cimg) center/cover no-repeat;z-index:-1;filter:saturate(1.05)}
+.cine-hero{isolation:isolate}
+.cine-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,5,5,.9),rgba(5,5,5,.2) 70%),linear-gradient(0deg,var(--bg),transparent 45%);z-index:-1}
+.cine-hero-in{padding-bottom:28px;max-width:720px}
+.cine-hero h1{font-family:var(--brand,inherit);font-size:clamp(28px,5vw,52px);line-height:1.05;margin:12px 0}
+.cine-hero p{color:var(--text-2,#ccc);line-height:1.55;margin-bottom:18px}
+.cine-hero.tall{min-height:min(48vh,420px)}
+.cine-detail{display:grid;grid-template-columns:minmax(0,240px) 1fr;gap:28px;margin-top:-170px;position:relative}
+.cine-poster{width:100%;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.cine-info h1{font-size:clamp(26px,4vw,42px);line-height:1.1;margin:0}
+.cine-orig{color:var(--text-3,#999);margin-top:4px}
+.cine-info .meta-row{display:flex;flex-wrap:wrap;gap:8px 14px;margin:14px 0;color:var(--text-2,#ccc);font-size:14px;align-items:center}
+.cine-ov{line-height:1.6;color:var(--text-2,#ddd);max-width:760px}
+.cine-credit{font-size:14px;color:var(--text-2,#ccc);margin-top:8px}
+.cine-h2{font-size:20px;margin:26px 0 10px}
+.cine-tr-group h3{font-size:14px;color:var(--red-2,#ff2a1f);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 10px}
+.cine-tr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.cine-tr{display:flex;flex-direction:column;gap:8px;text-align:left;background:none;border:0;color:inherit;padding:0;cursor:pointer;font:inherit;font-size:13.5px}
+.cine-tr-thumb{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#111}
+.cine-tr-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.cine-tr-thumb svg{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);color:#fff;background:rgba(225,6,0,.85);border-radius:50%;padding:10px}
+.cine-tr:hover img{transform:scale(1.05)}
+@media (max-width:899px){
+  .cine-detail{grid-template-columns:1fr;margin-top:-120px;gap:16px}
+  .cine-poster{width:42%;max-width:180px}
+  .cine-tr-list{grid-template-columns:1fr 1fr}
+  .tabbar a span{font-size:10px}
+}

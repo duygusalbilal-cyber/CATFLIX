@@ -62,6 +62,8 @@ export async function render(view) {
 
   const W = { wide: true };
   add('En Çok İzlenen Filmler', films, { ...W, more: '#/filmler' });
+  const cineAnchor = document.createElement('div'); rows.appendChild(cineAnchor);
+  import('./cinema.js').then((m) => m.cinemaRows(rows, cineAnchor)).catch(() => {});
   add('Yeni Türk Filmleri', ytCat('yeni-turk'), { ...W, more: '#/ucretsiz/yeni-turk', tag: 'TÜRKÇE' });
   add('Komedi Filmleri', byGenre(lib, 'komedi'), { ...W, more: '#/filmler?tur=komedi' });
   add('Türk Dizileri', ytCat('turk-dizi'), { ...W, more: '#/ucretsiz/turk-dizi', tag: 'TÜRKÇE' });

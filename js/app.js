@@ -23,6 +23,8 @@ const routes = [
   [/^\/tur\/(movie|tv)\/(\d+)$/, 'browse', (m) => ({ kind: m[1], genre: m[2] })],
   [/^\/turk$/, 'turkish'],
   [/^\/vizyon$/, 'upcoming'],
+  [/^\/sinema$/, 'cinema'],
+  [/^\/sinema\/(\d+)$/, 'cinema', (m) => ({ id: m[1] })],
   [/^\/canli-tv$/, 'live'],
   [/^\/listem$/, 'mylist'],
   [/^\/ara$/, 'search'],
@@ -96,6 +98,7 @@ const NAV = [
   ['#/filmler', 'Filmler', /^\/filmler|^\/f\//],
   ['#/diziler', 'Diziler', /^\/diziler/],
   ['#/ucretsiz', 'Türk Yapımları', /^\/ucretsiz|^\/yt/],
+  ['#/sinema', 'Sinema', /^\/sinema/],
   ['#/belgesel', 'Belgeseller', /^\/belgesel/],
   ['#/canli-tv', 'Canlı TV', /^\/canli-tv/],
   ['#/listem', 'Listem', /^\/listem/],
@@ -103,7 +106,8 @@ const NAV = [
 ];
 const TABS = [
   ['#/', 'Ana Sayfa', 'home', /^\/?$/],
-  ['#/filmler', 'Filmler', 'film', /^\/filmler|^\/f\//],
+  ['#/filmler', 'Filmler', 'tv', /^\/filmler|^\/f\//],
+  ['#/sinema', 'Sinema', 'film', /^\/sinema/],
   ['#/ucretsiz', 'Türkçe', 'play', /^\/ucretsiz|^\/yt|^\/diziler|^\/belgesel/],
   ['#/canli-tv', 'Canlı TV', 'live', /^\/canli-tv/],
   ['#/listem', 'Listem', 'bookmark', /^\/listem/],

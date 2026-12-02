@@ -676,6 +676,85 @@ def curate_series(cfg, out):
             del out[cid]
 
 
+# ---------------------------------------------------------------- Sinema (TMDB, sunucu tarafında)
+def trailer_kind(v):
+    n = unicodedata.normalize('NFC', v.get('name') or '').lower()
+    if re.search(r'dubla|türkçe seslendirme', n):
+        return 'dublaj'
+    if re.search(r'altyaz|subtit', n):
+        return 'altyazi'
+    if v.get('iso_639_1') == 'tr':
+        return 'turkce'  # Türkçe fragman ama dublaj/altyazı belirtilmemiş
+    return 'orijinal'
+
+
+def build_cinema(key):
+    """Vizyondaki, yakında gelecek ve popüler sinema filmleri + YouTube fragmanları (Türkçe dublaj / altyazılı / orijinal)."""
+    today = datetime.now(timezone.utc).date()
+    lists = {
+        'vizyonda': ('/movie/now_playing', {'region': 'TR'}, 3),
+        'yakinda': ('/movie/upcoming', {'region': 'TR'}, 3),
+        'populer': ('/movie/popular', {'region': 'TR'}, 3),
+        'turk': ('/discover/movie', {'with_original_language': 'tr', 'sort_by': 'primary_release_date.desc', 'with_release_type': '2|3',
+                 'primary_release_date.lte': str(today + timedelta(days=60)), 'primary_release_date.gte': str(today - timedelta(days=200))}, 2),
+    }
+    sections, ids = {}, {}
+    for sec, (path, params, pages) in lists.items():
+        got = []
+        for pg in range(1, pages + 1):
+            try:
+                res = tmdb_get(key, path, page=pg, **params)
+            except Exception as e:
+                warn(f'TMDB {sec} alınamadı: {e}')
+                break
+            got += [r for r in res.get('results', []) if r.get('poster_path') and not r.get('adult')]
+            if pg >= (res.get('total_pages') or 1):
+                break
+        if sec == 'yakinda':
+            got = [r for r in got if (r.get('release_date') or '') >= str(today)]
+        sections[sec] = [r['id'] for r in got]
+        for r in got:
+            ids[r['id']] = r
+
+    def detail(mid):
+        try:
+            d = tmdb_get(key, f'/movie/{mid}', append_to_response='videos,release_dates,credits', include_video_language='tr,en,null')
+        except Exception as e:
+            return mid, None
+        tr_date = ''
+        for c in (d.get('release_dates') or {}).get('results', []):
+            if c.get('iso_3166_1') == 'TR':
+                ds = sorted(x['release_date'][:10] for x in c.get('release_dates', []) if x.get('type') in (2, 3))
+                tr_date = ds[0] if ds else ''
+        vids = [v for v in (d.get('videos') or {}).get('results', []) if v.get('site') == 'YouTube' and v.get('type') in ('Trailer', 'Teaser')]
+        tr = [{'k': v['key'], 'n': v.get('name') or 'Fragman', 'tp': trailer_kind(v), 'off': bool(v.get('official'))} for v in vids]
+        order = {'dublaj': 0, 'altyazi': 1, 'turkce': 2, 'orijinal': 3}
+        tr.sort(key=lambda x: (order[x['tp']], not x['off'], x['n'].lower().count('teaser')))
+        return mid, {
+            'id': mid, 't': d.get('title') or '', 'o': d.get('original_title') or '', 'ol': d.get('original_language') or '',
+            'ov': d.get('overview') or '', 'p': d.get('poster_path'), 'b': d.get('backdrop_path'),
+            'd': tr_date or d.get('release_date') or '', 'trd': bool(tr_date), 'rt': d.get('runtime') or 0,
+            'g': [g['name'] for g in d.get('genres', [])][:3], 'v': round(d.get('vote_average') or 0, 1), 'vc': d.get('vote_count') or 0,
+            'cast': [c['name'] for c in (d.get('credits') or {}).get('cast', [])[:6]],
+            'dir': [c['name'] for c in (d.get('credits') or {}).get('crew', []) if c.get('job') == 'Director'][:2],
+            'tr': tr[:8],
+        }
+
+    with ThreadPoolExecutor(8) as ex:
+        films = {mid: f for mid, f in ex.map(detail, list(ids)) if f}
+    # Fragmanların başka sitede oynatılabildiğini doğrula
+    keys = list({t['k'] for f in films.values() for t in f['tr']})
+    with ThreadPoolExecutor(16) as ex:
+        st = dict(zip(keys, ex.map(embed_status, keys)))
+    for f in films.values():
+        f['tr'] = [t for t in f['tr'] if st.get(t['k']) not in ('blocked', 'gone')]
+    stats = {k: sum(1 for f in films.values() if any(t['tp'] == k for t in f['tr'])) for k in ('dublaj', 'altyazi', 'turkce', 'orijinal')}
+    REPORT['sources']['sinema_film'] = len(films)
+    REPORT['sources']['sinema_fragman'] = stats
+    write('sinema.json', {'generated': now_iso(), 'sections': {k: [i for i in v if i in films] for k, v in sections.items()},
+                          'films': {str(k): v for k, v in films.items()}})
+
+
 def now_iso():
     return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
@@ -694,6 +773,11 @@ def main():
         build_media()
     if not only or 'youtube' in only:
         build_youtube()
+    if (not only or 'sinema' in only):
+        if tmdb_key:
+            build_cinema(tmdb_key)
+        else:
+            warn('TMDB_KEY tanımlı değil: Sinema bölümü güncellenmedi')
     write('report.json', REPORT)
 
 
