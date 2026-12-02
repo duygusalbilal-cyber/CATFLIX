@@ -529,6 +529,7 @@ def build_youtube():
         REPORT['sources'][f"yt:{col['id']}"] = len(vids)
         log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
     curate_series(cfg, out)
+    dedupe_films(out)
     write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})
 
 
@@ -560,6 +561,30 @@ def series_name(title):
     title = unicodedata.normalize('NFC', title)
     t = re.split(r'\s*(?:\d+\.?\s*b[öo]l[üu]m|\||[-–]\s*b[öo]l[üu]m)', title, flags=re.I)[0].strip(' -–|')
     return t.lower().replace('ı', 'i').title() if t.isupper() else t
+
+
+def film_key(title):
+    t = unicodedata.normalize('NFC', title).lower()
+    t = re.sub(r'^(bir .{2,40}? (filmi|klasiği)|karşınızda .{2,80}? filmi|.{2,40}?bir film\s*[-–])\s*:?\s*', '', t)
+    t = re.split(r'\s[|｜]\s|\s[-–]\s', t)[0]
+    t = re.sub(r'\(.*?\)|\[.*?\]', '', t)
+    return re.sub(r'[^0-9a-zçğıöşü]', '', t)
+
+
+def dedupe_films(out):
+    """Aynı filmin tekrar yüklemelerinden en çok izleneni kalır (tüm film koleksiyonlarında)."""
+    best = {}
+    for cid, col in out.items():
+        if col['kind'] != 'film':
+            continue
+        for v in col['videos']:
+            k = film_key(v['t'])
+            if k and (k not in best or (v.get('v') or 0) > (best[k][1].get('v') or 0)):
+                best[k] = (cid, v)
+    keep = {(cid, v['id']) for cid, v in best.values()}
+    for cid, col in out.items():
+        if col['kind'] == 'film':
+            col['videos'] = [v for v in col['videos'] if not film_key(v['t']) or (cid, v['id']) in keep]
 
 
 def curate_series(cfg, out):

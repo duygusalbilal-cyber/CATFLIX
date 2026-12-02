@@ -57,9 +57,20 @@ export function ytItem(colId, col, v) {
     poster: '', overview: col.desc, badge: col.name, kind: col.kind, runtime: v.d || 0, genres: v.g || [], g: v.g || [], views: v.v || 0, kids: !!col.kids,
     original: '', year: '', short: false, cat: col.cat };
 }
+// Resmî kanalın uluslararası izleyici için İngilizce yazdığı başlıkların Türkçe özgün adları
+const TR_TITLES = {
+  'i came from the village to the city': 'Köyden İndim Şehire', 'down from the village to the city': 'Köyden İndim Şehire',
+  'king of the garbage collectors': 'Çöpçüler Kralı', 'şaban son of şaban': 'Şabanoğlu Şaban', 'tosun pasha': 'Tosun Paşa',
+  'hababam class': 'Hababam Sınıfı', 'goodbye hababam class': 'Hababam Sınıfı Güle Güle', 'tarkan: viking blood': 'Tarkan: Viking Kanı',
+  'tarkan: the silver saddle': 'Tarkan: Gümüş Eyer', 'tarkan: golden medallion': 'Tarkan: Altın Madalyon', 'tarkan: the mighty hero': 'Tarkan: Güçlü Kahraman',
+  'karaoğlan is coming: the treasures of genghis khan': 'Karaoğlan Geliyor: Cengiz Han\'ın Hazineleri', 'beyoğlu beauty': 'Beyoğlu Güzeli',
+  'the last sob': 'Son Hıçkırık', 'one day a year': 'Yılda Bir Gün', 'oh where': 'Ah Nerede', 'let it be so': 'Öyle Olsun',
+  'my dear brother': 'Canım Kardeşim', 'my deceitful lover': 'Yalancı Yarim', 'the simpleton millionaire': 'Salak Milyoner', 'love your brother': 'Sev Kardeşim',
+};
+
 export function cleanYt(s, chName = '') {
   if (!s) return '';
-  let t = s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/#\S+/g, '').trim();
+  let t = s.replace(/^(bir .{2,40}? (filmi|klasiği)|karşınızda .{2,80}? filmi|.{2,40}?bir film\s*[-–])\s*:?\s*/iu, '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/#\S+/g, '').trim();
   // "Film Adı | 4K Restore | Oyuncular" → "Film Adı"; "Dizi | 3. Bölüm | 4K" → "Dizi 3. Bölüm"
   const parts = t.split(/\s+[|｜]\s+/).map((x) => x.trim()).filter(Boolean);
   if (parts.length > 1) {
@@ -69,7 +80,9 @@ export function cleanYt(s, chName = '') {
   t = t.replace(/\s*[-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|restored.*|tamamı|full|4k.*)$/i, '')
     .replace(/\((full hd|hd|tek parça|restorasyonlu|1080p|4k[^)]*)\)/ig, '').replace(/\s*\([^)]*,[^)]*\)\s*$/, '');
   if (chName) t = t.replace(new RegExp(`\\s*[-–]\\s*${chName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '');
-  t = t.replace(/\s{2,}/g, ' ').trim();
+  t = t.replace(/\s*\([^)]*\)/g, '').replace(/\s+(4k|full hd|restored|remastered)\b.*$/i, '').replace(/\s{2,}/g, ' ').trim();
+  t = t.replace(/\s+[-–—]\s+[^-–—]*[&,][^-–—]*$/, '').replace(/\s*[-–—]\s*$/, '').trim();
+  t = TR_TITLES[t.toLowerCase()] || t;
   // TAMAMI BÜYÜK HARF başlıkları düzelt
   if (t.length > 4 && t === t.toLocaleUpperCase('tr')) t = t.toLocaleLowerCase('tr').replace(/(^|[\s(.'-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('tr'));
   return t || s;

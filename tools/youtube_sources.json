@@ -1,6 +1,6 @@
 {
   "_aciklama": "Yalnızca hak sahibinin RESMÎ kanalları. Derleyici her kanalın abone sayısını ve adını doğrular; eşiği geçemeyen (taklit/yanlış) kanal reddedilir. min_duration saniyedir: daha kısa videolar (fragman, klip, hatalı yüklemeler) listelenmez.",
-  "default_exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness",
+  "default_exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel",
   "categories": [
     {
       "key": "yesilcam",
@@ -13,10 +13,6 @@
     {
       "key": "yeni-turk",
       "label": "Yeni Türk Filmleri"
-    },
-    {
-      "key": "dublaj",
-      "label": "Türkçe Dublaj Filmler"
     },
     {
       "key": "turk-dizi",
@@ -107,7 +103,8 @@
         "kind": "dizi",
         "min_duration": 1800,
         "desc": "Avşar Film yapımı diziler."
-      }
+      },
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç"
     },
     {
       "id": "fanatikyerli",
@@ -124,39 +121,8 @@
       ],
       "desc": "Fanatik Film'in yerli film kanalı; yayın hakları kanala ait.",
       "max": 800,
-      "exclude_series": true
-    },
-    {
-      "id": "fanatikfilm",
-      "name": "Fanatik Film",
-      "cat": "dublaj",
-      "kind": "film",
-      "min_duration": 3600,
-      "min_followers": 200000,
-      "name_match": "fanatik",
-      "urls": [
-        "https://www.youtube.com/channel/UCwNFFNp-pS_3jN3e1d6xBWg/videos",
-        "https://www.youtube.com/@FanatikFilm/videos"
-      ],
-      "desc": "Fanatik Film'in resmî kanalından Türkçe dublajlı yabancı filmler.",
-      "max": 800,
-      "include": "dublaj|türkçe"
-    },
-    {
-      "id": "25film",
-      "name": "25 Film",
-      "cat": "yeni-turk",
-      "kind": "film",
-      "min_duration": 3600,
-      "min_followers": 300000,
-      "name_match": "25",
-      "urls": [
-        "https://www.youtube.com/@25Film/videos",
-        "https://www.youtube.com/@25film/videos",
-        "https://www.youtube.com/c/25Film/videos"
-      ],
-      "desc": "25 Film'in resmî kanalından Türk filmleri.",
-      "max": 800
+      "exclude_series": true,
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|turkish (horror|comedy|drama|romantic|action|family)?\\s*(movie|film)|watch turkish|classic turkish|old turkish|turkish comedy|turkish drama"
     },
     {
       "id": "avrupayakasi",
