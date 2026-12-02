@@ -60,7 +60,7 @@ export function ytItem(colId, col, v) {
 }
 export function cleanYt(s, chName = '') {
   if (!s) return '';
-  let t = s.replace(/\s*[|\-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|tamamı|full)\b.*$/i, '')
+  let t = s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s*[|\-–]\s*(full hd|hd|tek parça|full film|türk filmi|yerli film|restorasyonlu|tamamı|full)\b.*$/i, '')
     .replace(/\((full hd|hd|tek parça|restorasyonlu|1080p|4k)\)/ig, '').replace(/#\S+/g, '');
   if (chName) t = t.replace(new RegExp(`\\s*[|\\-–]\\s*${chName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '');
   return t.replace(/\s{2,}/g, ' ').trim();
