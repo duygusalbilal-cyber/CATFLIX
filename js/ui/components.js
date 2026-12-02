@@ -10,7 +10,7 @@ export const fmtDur = (sec) => { const m = Math.round(sec / 60); return m >= 60 
 export const titleHref = (it) => ({
   yt: () => `#/yt/${it.col}/${it.id}`, ytlist: () => `#/yt/${it.col}/liste`, vod: () => `#/f/${encodeURIComponent(it.id)}`,
   media: () => `#/oynat/media/${encodeURIComponent(it.id)}`, live: () => `#/oynat/live/${encodeURIComponent(it.id)}`,
-  custom: () => `#/icerik/${it.id}`, tv: () => `#/dizi/${it.id}`,
+  custom: () => `#/icerik/${it.id}`, tv: () => `#/dizi/${it.id}`, cine: () => `#/sinema/${it.id}`,
 }[it.type] || (() => `#/film/${it.id}`))();
 
 export function requireLogin(msg = 'Bu özelliği kullanmak için giriş yapın.') {
