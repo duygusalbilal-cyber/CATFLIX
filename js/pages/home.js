@@ -82,7 +82,6 @@ export async function render(view) {
   add('Romantik', byGenre(lib, 'romantik'), { more: '#/filmler?tur=romantik' });
   add('Savaş Filmleri', byGenre(lib, 'savas'), { more: '#/filmler?tur=savas' });
   add('Macera', byGenre(lib, 'macera'), { more: '#/filmler?tur=macera' });
-  add('Sessiz Sinema Klasikleri', byGenre(lib, 'sessiz'), { more: '#/filmler?tur=sessiz' });
 
   // ---------- TMDB keşif satırları (yalnızca bilgi ve fragman; anahtar tanımlıysa) ----------
   if (hasKey()) {

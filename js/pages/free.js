@@ -37,7 +37,7 @@ export async function render(view, { cat }) {
   }
   const wrap = html('<div class="page" style="padding-top:0"></div>');
   body.appendChild(wrap);
-  for (const [id, c] of cols.filter(([, x]) => x.cat === cur.key)) {
+  for (const [id, c] of cols.filter(([, x]) => x.cat === cur.key).sort((a, b) => (b[1].pop || 0) - (a[1].pop || 0))) {
     const sec = html(`<section style="margin-bottom:34px"><div class="row-head" style="padding:0"><h2 class="row-title">${esc(c.name)} <span class="pill tag">Resmî kanal</span></h2>
       <a class="row-more" href="#/yt/${esc(id)}/liste">${icon('play').replace('<svg', '<svg style="width:14px;height:14px"')} Sırayla oynat</a></div>
       <p class="note" style="margin:6px 0 14px">${esc(c.desc || '')} · ${c.items.length} video</p><div class="grid wide" data-g></div><div style="text-align:center;margin-top:16px" data-more></div></section>`);

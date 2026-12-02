@@ -279,6 +279,27 @@ def classify(m):
     return found or ['dram']
 
 
+# Çok eski yapımlar (1950 öncesi ve sessiz filmler) katalogdan çıkarılır.
+MIN_YEAR = 1950
+
+
+def guess_year(m):
+    if m.get('year'):
+        return int(m['year'])
+    for txt in (m.get('title') or '', m.get('description') or ''):
+        y = re.search(r'\b(18[89]\d|19\d\d|20[0-2]\d)\b', txt)
+        if y:
+            return int(y.group(1))
+    return None
+
+
+def too_old(m, g):
+    if 'sessiz' in g:
+        return True
+    y = guess_year(m)
+    return bool(y and y < MIN_YEAR)
+
+
 def build_vod(tmdb_key):
     try:
         cat = json.loads(fetch(VOD_CATALOG, timeout=120))
@@ -287,6 +308,7 @@ def build_vod(tmdb_key):
         return
     seen_titles = set()
     films, series = [], []
+    old = 0
 
     def base(m):
         d = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', m.get('description') or '')).strip()
@@ -311,6 +333,11 @@ def build_vod(tmdb_key):
             continue
         seen_titles.add(key)
         f = base(m)
+        if too_old(m, f['g']):
+            old += 1
+            continue
+        if not f['y'] and guess_year(m):
+            f['y'] = guess_year(m)
         f.update({'u': m['url'], 'r': r})
         if r and r < 40 * 60 and 'animasyon' not in f['g']:
             f['short'] = 1
@@ -325,15 +352,21 @@ def build_vod(tmdb_key):
             continue
         seen_titles.add(key)
         b = base(s)
+        if too_old(s, b['g']):
+            old += 1
+            continue
+        if not b['y'] and guess_year(s):
+            b['y'] = guess_year(s)
         b['eps'] = eps
         if 'Classic TV' in (s.get('categories') or []):
             b['tv'] = 1
         series.append(b)
     REPORT['sources']['vod_films'] = len(films)
     REPORT['sources']['vod_series'] = len(series)
+    REPORT['sources']['vod_cok_eski_elenen'] = old
     if tmdb_key:
         enrich_tmdb(tmdb_key, films + series)
-    write('vod.json', {'generated': now_iso(), 'source': 'Internet Archive (dearbulut/iptv VOD kataloğu)', 'genres': [[k, l] for k, l, _ in GENRES], 'films': films, 'series': series})
+    write('vod.json', {'generated': now_iso(), 'source': 'Internet Archive (dearbulut/iptv VOD kataloğu)', 'genres': [[k, l] for k, l, _ in GENRES if k != 'sessiz'], 'films': films, 'series': series})
 
 
 def tmdb_get(key, path, **params):
@@ -491,7 +524,59 @@ def build_youtube():
             REPORT['sources'][f"yt:{split['id']}"] = len(split_vids)
         REPORT['sources'][f"yt:{col['id']}"] = len(vids)
         log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
+    curate_series(cfg, out)
     write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})
+
+
+EP_RE = re.compile(r'(\d+)\.?\s*b[öo]l[üu]m', re.I)
+
+
+def series_name(title):
+    title = unicodedata.normalize('NFC', title)
+    t = re.split(r'\s*(?:\d+\.?\s*b[öo]l[üu]m|\||[-–]\s*b[öo]l[üu]m)', title, flags=re.I)[0].strip(' -–|')
+    return t.lower().replace('ı', 'i').title() if t.isupper() else t
+
+
+def curate_series(cfg, out):
+    """Kategori kuralları: başka koleksiyondan diziyi taşı, az izlenen dizileri ele, bölümleri sırala."""
+    for mv in cfg.get('move_series') or []:
+        src = out.get(mv['from'])
+        if not src:
+            continue
+        rx = re.compile(mv['pattern'], re.I)
+        moved = [v for v in src['videos'] if rx.search(v['t'])]
+        if not moved:
+            continue
+        src['videos'] = [v for v in src['videos'] if not rx.search(v['t'])]
+        out[mv['id']] = {**{k: src[k] for k in ('channel', 'followers', 'url', 'kids')}, 'name': mv['name'], 'cat': mv['cat'], 'kind': 'dizi',
+                         'desc': mv.get('desc', ''), 'videos': moved}
+    rules = {c['key']: c for c in cfg['categories'] if c.get('min_avg_views')}
+    for cid, col in list(out.items()):
+        rule = rules.get(col['cat'])
+        if not rule:
+            continue
+        groups = {}
+        for v in col['videos']:
+            groups.setdefault(series_name(v['t']), []).append(v)
+        keep = []
+        for name, vids in groups.items():
+            avg = sum(v.get('v') or 0 for v in vids) / len(vids)
+            if len(vids) < rule.get('min_eps', 1) or avg < rule['min_avg_views']:
+                warn(f"{col['name']}: '{name}' elendi ({len(vids)} bölüm, ort. {int(avg)} izlenme)")
+                continue
+            epn = lambda v: int(m.group(1)) if (m := EP_RE.search(unicodedata.normalize('NFC', v['t']))) else 0
+            best = {}
+            for v in vids:  # aynı bölümün tekrar yüklemelerinden en çok izleneni kalır
+                k = epn(v) or v['id']
+                if k not in best or (v.get('v') or 0) > (best[k].get('v') or 0):
+                    best[k] = v
+            vids = sorted(best.values(), key=epn)
+            keep.append((avg, vids))
+        keep.sort(key=lambda a: -a[0])
+        col['videos'] = [v for _, vids in keep for v in vids]
+        col['pop'] = int(keep[0][0]) if keep else 0
+        if not col['videos']:
+            del out[cid]
 
 
 def now_iso():

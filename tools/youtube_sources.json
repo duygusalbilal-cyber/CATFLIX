@@ -16,7 +16,9 @@
     },
     {
       "key": "nostalji",
-      "label": "Nostalji Dizileri"
+      "label": "Nostalji Dizileri",
+      "min_avg_views": 15000,
+      "min_eps": 3
     },
     {
       "key": "cocuk",
@@ -87,7 +89,7 @@
     {
       "id": "birdemettiyatro",
       "name": "Bir Demet Tiyatro",
-      "cat": "turk-dizi",
+      "cat": "nostalji",
       "kind": "dizi",
       "min_duration": 1200,
       "min_followers": 50000,
@@ -111,7 +113,8 @@
         "https://www.youtube.com/channel/UCYWwhdgFmZR0uWwaS-GURyg/videos",
         "https://www.youtube.com/playlist?list=UUYWwhdgFmZR0uWwaS-GURyg"
       ],
-      "desc": "TRT arşivinden unutulmaz diziler."
+      "desc": "TRT arşivinden en çok izlenen nostalji diziler.",
+      "max": 1500
     },
     {
       "id": "trtcocuk",
@@ -163,5 +166,16 @@
       ],
       "desc": "İnsana, doğaya ve hayata dair belgeseller."
     }
-  ]
+  ],
+  "move_series": [
+    {
+      "from": "erlerdizi",
+      "pattern": "yaban[cı]+\\s*damat",
+      "id": "yabancidamat",
+      "name": "Yabancı Damat",
+      "cat": "nostalji",
+      "desc": "Erler Film'in resmî kanalından Yabancı Damat, tüm bölümler."
+    }
+  ],
+  "_aciklama_nostalji": "Nostalji kategorisinde yalnızca bölüm başına ortalama 15.000+ izlenmeye ve en az 3 bölüme sahip diziler kalır; bölümler 1'den başlayarak sıralanır."
 }
