@@ -104,7 +104,7 @@
         "min_duration": 1800,
         "desc": "Avşar Film yapımı diziler."
       },
-      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$"
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|yakınlaştı|hikayesi|hikâyesi|gerçek oldu"
     },
     {
       "id": "fanatikyerli",
