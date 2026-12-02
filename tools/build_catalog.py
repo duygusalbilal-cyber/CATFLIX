@@ -460,21 +460,35 @@ def build_youtube():
         j, uploader, followers, url = got
         inc = re.compile(col['include'], re.I) if col.get('include') else None
         exc = re.compile(col.get('exclude') or cfg['default_exclude'], re.I)
-        vids = []
+        split = col.get('split')
+        split_re = re.compile(split['pattern'], re.I) if split else None
+        vids, split_vids = [], []
         for e in j.get('entries') or []:
             vid, title, dur = e.get('id'), e.get('title') or '', e.get('duration') or 0
             if not vid or vid in seen or title in ('[Private video]', '[Deleted video]'):
                 continue
-            if dur and dur < col.get('min_duration', 600):
-                continue  # kısa klip, fragman veya hatalı yükleme
             if not dur and col.get('require_duration', True):
                 continue
-            if exc.search(title) or (inc and not inc.search(title)):
+            if exc.search(title):
+                continue
+            item = {'id': vid, 't': title, 'd': int(dur), 'v': e.get('view_count') or 0}
+            if split_re and split_re.search(title):  # aynı kanaldaki diziler ayrı rafa
+                if dur >= split.get('min_duration', 600):
+                    seen.add(vid)
+                    split_vids.append(item)
+                continue
+            if dur and dur < col.get('min_duration', 600):
+                continue  # kısa klip, fragman veya hatalı yükleme
+            if inc and not inc.search(title):
                 continue
             seen.add(vid)
-            vids.append({'id': vid, 't': title, 'd': int(dur), 'v': e.get('view_count') or 0})
+            vids.append(item)
         out[col['id']] = {'name': col['name'], 'channel': uploader, 'followers': followers, 'url': url, 'cat': col['cat'], 'kind': col['kind'],
                           'kids': col.get('kids', False), 'desc': col.get('desc', ''), 'videos': vids}
+        if split and split_vids:
+            out[split['id']] = {'name': split['name'], 'channel': uploader, 'followers': followers, 'url': url, 'cat': split['cat'], 'kind': split['kind'],
+                                'kids': False, 'desc': split.get('desc', ''), 'videos': split_vids}
+            REPORT['sources'][f"yt:{split['id']}"] = len(split_vids)
         REPORT['sources'][f"yt:{col['id']}"] = len(vids)
         log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
     write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})

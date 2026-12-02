@@ -34,9 +34,11 @@
       "cat": "yesilcam",
       "kind": "film",
       "min_duration": 3000,
-      "min_followers": 100000,
+      "min_followers": 500000,
       "name_match": "arzu",
       "urls": [
+        "https://www.youtube.com/c/ArzuFilm/videos",
+        "https://www.youtube.com/@ArzuFilm/videos",
         "https://www.youtube.com/@arzufilm/videos"
       ],
       "desc": "Ertem Eğilmez'in Arzu Film arşivinden Yeşilçam klasikleri."
@@ -44,7 +46,7 @@
     {
       "id": "erlerfilm",
       "name": "Erler Film",
-      "cat": "yesilcam",
+      "cat": "turk-film",
       "kind": "film",
       "min_duration": 3000,
       "min_followers": 100000,
@@ -54,7 +56,16 @@
         "https://www.youtube.com/@ErlerFilm/videos",
         "https://www.youtube.com/playlist?list=UUUX_iQoFXw2nYzIuuYdeWhg"
       ],
-      "desc": "Türker İnanoğlu'nun Erler Film arşivi."
+      "desc": "Türker İnanoğlu'nun Erler Film arşivi.",
+      "split": {
+        "pattern": "\\d+\\.?\\s*bölüm",
+        "id": "erlerdizi",
+        "name": "Erler Film Dizileri",
+        "cat": "turk-dizi",
+        "kind": "dizi",
+        "min_duration": 1500,
+        "desc": "Erler Film yapımı diziler."
+      }
     },
     {
       "id": "fezafilm",
@@ -72,23 +83,6 @@
       "desc": "Feza Film yapımı Türk filmleri."
     },
     {
-      "id": "trt1",
-      "name": "TRT 1",
-      "cat": "turk-dizi",
-      "kind": "dizi",
-      "min_duration": 5400,
-      "min_followers": 1000000,
-      "name_match": "trt",
-      "include": "bölüm",
-      "max": 300,
-      "urls": [
-        "https://www.youtube.com/channel/UCvFudBDDILdDljN4VIZ4Msw/videos",
-        "https://www.youtube.com/@trt1/videos",
-        "https://www.youtube.com/playlist?list=UUvFudBDDILdDljN4VIZ4Msw"
-      ],
-      "desc": "TRT 1 dizilerinin resmî kanalda yayınlanan bölümleri."
-    },
-    {
       "id": "avrupayakasi",
       "name": "Avrupa Yakası",
       "cat": "turk-dizi",
@@ -102,7 +96,8 @@
         "https://www.youtube.com/playlist?list=UUgc3VJYdM_R8oKGRuXxUbKQ"
       ],
       "desc": "Avrupa Yakası'nın resmî kanalı.",
-      "include": "bölüm"
+      "include": "bölüm",
+      "max": 1500
     },
     {
       "id": "birdemettiyatro",
@@ -161,7 +156,9 @@
       "urls": [
         "https://www.youtube.com/channel/UC9sSBhhPYIt6rvKSgfDsi4A/videos",
         "https://www.youtube.com/@RafadanTayfa/videos",
-        "https://www.youtube.com/playlist?list=UU9sSBhhPYIt6rvKSgfDsi4A"
+        "https://www.youtube.com/playlist?list=UU9sSBhhPYIt6rvKSgfDsi4A",
+        "https://www.youtube.com/@RafadanTayfaTRT/videos",
+        "https://www.youtube.com/@rafadantayfaresmi/videos"
       ],
       "desc": "Rafadan Tayfa'nın resmî kanalı."
     },
@@ -177,7 +174,9 @@
       "urls": [
         "https://www.youtube.com/channel/UC6nBBRDiKTowKGjwd7LmhLg/videos",
         "https://www.youtube.com/@niloya/videos",
-        "https://www.youtube.com/playlist?list=UU6nBBRDiKTowKGjwd7LmhLg"
+        "https://www.youtube.com/playlist?list=UU6nBBRDiKTowKGjwd7LmhLg",
+        "https://www.youtube.com/@NiloyaTV/videos",
+        "https://www.youtube.com/@niloyaresmi/videos"
       ],
       "desc": "Niloya'nın resmî kanalı."
     },
@@ -193,7 +192,9 @@
       "urls": [
         "https://www.youtube.com/channel/UCqZ0jAV3kfNQNVWhe6U1A3w/videos",
         "https://www.youtube.com/@pepee/videos",
-        "https://www.youtube.com/playlist?list=UUqZ0jAV3kfNQNVWhe6U1A3w"
+        "https://www.youtube.com/playlist?list=UUqZ0jAV3kfNQNVWhe6U1A3w",
+        "https://www.youtube.com/@PepeeTV/videos",
+        "https://www.youtube.com/@pepeeresmi/videos"
       ],
       "desc": "Pepee'nin resmî kanalı."
     },
