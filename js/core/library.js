@@ -108,7 +108,7 @@ export function library() {
     films.forEach((f) => { youtube[f.col].items[youtube[f.col].items.findIndex((x) => x.key === f.key)] = f; });
     const byKey = new Map();
     Object.values(youtube).flatMap((c) => c.items).forEach((x) => byKey.set(x.key, x));
-    return { films, series: [], medias: [], youtube, ytCats, live: live?.channels || [], liveSources: live?.sources || [], byKey,
+    return { films, series: [], medias: [], youtube, ytCats, live: (live?.channels || []).filter((c) => !/kurdistan|kurdsat|rudaw|\bk24\b/i.test(`${c.n} ${c.id}`)), liveSources: live?.sources || [], byKey,
       generated: { yt: yt?.generated, live: live?.generated } };
   });
   return libP;

@@ -127,6 +127,10 @@ def group_tr(g):
     return GROUP_TR.get(g.lower(), g or 'Diğer')
 
 
+# Yayınlanmayacak kanallar (ad ya da tvg-id ile)
+BLOCKED_CHANNELS = re.compile(r'kurdistan|kurdsat|rudaw|\bk24\b', re.I)
+
+
 def build_live():
     health = {}
     try:
@@ -154,6 +158,8 @@ def build_live():
                 continue
             tvg = a.get('tvg-id', '').split('@')[0]
             name = re.sub(r'\s*\((\d{3,4}p|geo-blocked|not 24/7)\)', '', it['name'] or a.get('tvg-name', ''), flags=re.I).strip()
+            if BLOCKED_CHANNELS.search(name) or BLOCKED_CHANNELS.search(tvg):
+                continue
             key = tvg.lower() if tvg else 'n:' + norm_name(name)
             if not key or key == 'n:':
                 continue
