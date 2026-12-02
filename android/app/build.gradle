@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'io.github.duygusalbilal.catflix'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.duygusalbilal.catflix'
+        minSdk 23
+        targetSdk 34
+        versionCode runNo
+        versionName "1.0.${runNo}"
+        buildConfigField 'String', 'SITE_URL', '"https://duygusalbilal-cyber.github.io/CATFLIX/"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        // Kişisel dağıtım (sideload) imzası: güncellemeler eskisinin üzerine kurulabilsin diye sabittir.
+        // Google Play'e yüklemek için bu anahtar yerine gizli tutulan ayrı bir anahtar kullanılmalıdır.
+        release {
+            storeFile file('../keystore/catflix.jks')
+            storePassword 'catflix123'
+            keyAlias 'catflix'
+            keyPassword 'catflix123'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
