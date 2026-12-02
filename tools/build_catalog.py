@@ -765,6 +765,13 @@ def build_cinema(key):
 
     with ThreadPoolExecutor(8) as ex:
         items = {u: f for u, f in ex.map(detail, list(ids)) if f}
+    # Uygunsuz kayıtlar: kısa video/klip, Türkçe ya da Latin harfli adı olmayanlar, bilgisi boş olanlar
+    foreign = re.compile(r'[\u0590-\u06ff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0400-\u04ff]')
+    for u in list(items):
+        f = items[u]
+        if (f['k'] == 'movie' and 0 < f['rt'] < 40) or foreign.search(f['t']) or (f['k'] == 'movie' and not f['ov'] and not f['tr']) \
+                or re.search(r'xxx|porn|erotik', f['t'], re.I) or (f['k'] == 'tv' and set(f['g']) & {'Talk', 'News', 'Haber', 'Reality', 'Soap'}):
+            del items[u]
     keys = list({t['k'] for f in items.values() for t in f['tr']})
     with ThreadPoolExecutor(16) as ex:
         st = dict(zip(keys, ex.map(embed_status, keys)))
