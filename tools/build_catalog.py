@@ -162,7 +162,7 @@ def build_live():
             if not re.match(r'^https?://', url):
                 continue
             tvg = a.get('tvg-id', '').split('@')[0]
-            name = re.sub(r'\s*\((\d{3,4}p|geo-blocked|not 24/7)\)', '', it['name'] or a.get('tvg-name', ''), flags=re.I).strip()
+            name = re.sub(r'\s*\((\d{3,4}p|geo-blocked|not 24/7)\)', '', it['name'] or a.get('tvg-name', ''), flags=re.I).replace('Ⓖ', '').replace('Ⓨ', '').strip()
             if BLOCKED_CHANNELS.search(name) or BLOCKED_CHANNELS.search(tvg):
                 continue
             if UNLICENSED_STREAM.search(url):
