@@ -190,7 +190,7 @@ def add_genre_channels(by_key, channels):
                 continue
             if re.search(r'geo-blocked|not 24/7', raw, re.I) or 'http-referrer' in a or 'http-user-agent' in a:
                 continue
-            name = re.sub(r'\s*\((\d{3,4}p|geo-blocked|not 24/7)\)', '', raw, flags=re.I).replace('Ⓖ', '').replace('Ⓨ', '').strip()
+            name = re.sub(r'\s*\((\d{3,4}[pi]|geo-blocked|not 24/7)\)', '', raw, flags=re.I).replace('Ⓖ', '').replace('Ⓨ', '').strip()
             if not name or NSFW.search(name) or NSFW.search(a.get('group-title', '')) or BLOCKED_CHANNELS.search(name):
                 continue
             tvg = a.get('tvg-id', '').split('@')[0]
@@ -198,17 +198,19 @@ def add_genre_channels(by_key, channels):
             if key in by_key or key in seen:
                 continue
             seen.add(key)
-            res = (re.search(r'\((\d{3,4}p)\)', raw) or [None, None])[1]
+            res = (re.search(r'\((\d{3,4}[pi])\)', raw) or [None, None])[1]
             cand.append({'cat': cat, 'grp': grp, 'cap': cap, 'sid': sid, 'key': key, 'tvg': tvg, 'name': name, 'logo': a.get('tvg-logo', ''), 'u': u, 'r': res})
     log(f'tür kanalları: {len(cand)} aday test ediliyor')
     with ThreadPoolExecutor(64) as ex:
         oks = list(ex.map(lambda c: probe_stream(c['u']), cand))
+    # Kota dolarken alfabetik değil, en yüksek çözünürlüklü yayınlar önce alınır
+    pairs = sorted(zip(cand, oks), key=lambda x: (x[0]['cat'], -int(re.sub(r'\D', '', x[0]['r'] or '0') or 0)))
     per = {}
-    for c, ok in zip(cand, oks):
+    for c, ok in pairs:
         if not ok or per.get(c['cat'], 0) >= c['cap']:
             continue
         per[c['cat']] = per.get(c['cat'], 0) + 1
-        ch = {'id': c['tvg'] or c['key'], 'n': c['name'], 'logo': c['logo'], 'g': c['grp'], 'lang': '', 'src': [c['sid']],
+        ch = {'id': c['tvg'] or c['key'], 'n': c['name'], 'logo': c['logo'], 'g': c['grp'], 'lang': '', 'src': [c['sid']], 'intl': 1,
               'st': [{'u': c['u'], 's': c['sid'], 'st': 'online', 'r': c['r'], 'l': None}]}
         by_key[c['key']] = ch
         channels.append(ch)
@@ -283,7 +285,7 @@ def build_live():
         ch['geo'] = best == 'blocked'
         if not secure:
             ch['http'] = 1
-    channels.sort(key=lambda c: (not c['ok'], c['n'].lower()))
+    channels.sort(key=lambda c: (not c['ok'], bool(c.get('intl')), c['n'].lower()))  # Türk kanalları önce
     write('live.json', {'generated': now_iso(), 'sources': [{k: s.get(k) for k in ('id', 'name', 'by', 'url', 'count')} for s in LIVE_SOURCES] + genre_srcs, 'channels': channels})
     return channels, tvg_urls
 
