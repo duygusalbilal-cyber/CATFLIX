@@ -2,6 +2,8 @@ package io.github.duygusalbilal.catflix;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.res.Configuration;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -134,7 +136,13 @@ public class MainActivity extends Activity {
 
         Uri start = getIntent() != null ? getIntent().getData() : null;
         if (state != null) web.restoreState(state);
-        else web.loadUrl(start != null && HOST.equals(start.getHost()) ? start.toString() : BuildConfig.SITE_URL);
+        else web.loadUrl(start != null && HOST.equals(start.getHost()) ? start.toString() : (isTv() ? BuildConfig.SITE_URL + "tv.html" : BuildConfig.SITE_URL));
+    }
+
+    /** Android TV'de açılınca TV alıcısı (kod ekranı) gelir; telefon kumanda olur. */
+    private boolean isTv() {
+        UiModeManager m = (UiModeManager) getSystemService(UI_MODE_SERVICE);
+        return m != null && m.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
     }
 
     /** CATFLIX dışındaki adresleri (Netflix, YouTube, Disney+ ...) kendi uygulamalarında ya da tarayıcıda açar. */

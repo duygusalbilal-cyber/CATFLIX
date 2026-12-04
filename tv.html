@@ -39,6 +39,8 @@
   #nextcard { position: absolute; right: 3vw; bottom: 4vw; padding: 1.4vw 1.8vw; border-radius: 1.2vw; background: rgba(12,12,12,.95); border: .15vw solid rgba(225,6,0,.65); font-size: 1.3vw; display: none; z-index: 5; }
   #nextcard.on { display: block; }
   #nextcard b { display: block; font-size: 1.6vw; margin-top: .3vw; }
+  #browse { display: inline-block; margin-top: 22px; padding: 12px 26px; border-radius: 999px; background: #222; color: #fff; text-decoration: none; font-size: 20px; border: 2px solid #444; }
+  #browse:focus { outline: none; border-color: #e50914; background: #e50914; }
 </style>
 </head>
 <body>
@@ -50,6 +52,7 @@
     <div class="codebox"><small>TV kodu</small><div id="code">······</div></div>
     <div class="steps">Telefonunda CATFLIX'i aç → üstteki <b>TV'ye Bağlan</b> simgesine dokun → bu kodu gir.<br>Android uygulamasıyla bağlanırsan kod kendiliğinden girilir.</div>
     <div id="peer"></div>
+    <a id="browse" href="index.html" tabindex="0">CATFLIX'te kumandayla gez</a>
   </div>
   <div id="stage"><div id="yt"></div><video id="vid" playsinline></video>
     <div id="osd"><div class="t" id="osdT"></div><div class="s" id="osdS"></div><div id="bar"><i id="barI"></i></div></div>
