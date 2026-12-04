@@ -87,7 +87,7 @@ export const STAR_ACTORS = [
 export function byActor(lib, re) { return lib.films.filter((f) => re.test(f.raw || '') || re.test(f.title)); }
 
 // Çizgi film bölümlerini dizilere ayırma ("Tom ve Jerry", "Ben 10" ...)
-const SHOW_SKIP = /tam b[öo]l[üu]m|derleme|saatlik|yeni b[öo]l[üu]m|masha and the bear|^@|compilation|full episode|cartoon ?network|eğlence|bir arada|youtube'da|koleksiyon/i;
+const SHOW_SKIP = /tam b[öo]l[üu]m|derleme|saatlik|yeni b[öo]l[üu]m|masha and the bear|^@|compilation|full episode|cartoon ?network|eğlence|bir arada|\d+ b[öo]l[üu]m|sürpriz|youtube'da|koleksiyon/i;
 // Büyük harfli başlığı düzeltme: Türkçe kelimeler Türkçe kurala (KAYIP → Kayıp), İngilizce adlar genel kurala (ULTIMATE → Ultimate)
 const EN_WORDS_UP = new Set(['TIME', 'TITANS', 'ULTIMATE', 'ALIEN', 'CITY', 'LIMITED', 'MINI', 'KIDS', 'BIG', 'WILD', 'NINJAGO', 'FRIENDS', 'GIRLS', 'IT']);
 const lowTr = (w) => w.toLocaleLowerCase('tr'), lowEn = (w) => w.toLowerCase();
@@ -104,7 +104,7 @@ const trTitle = (s) => {
 export function showOf(x) {
   const parts = (x.raw || '').split('|').map((p) => p.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim()).filter(Boolean);
   if (x.col === 'cartoonnetworktr') {
-    const up = parts.slice(1).find((p) => !SHOW_SKIP.test(p) && p.length >= 2 && p.length <= 40 && p === p.toLocaleUpperCase('tr') && /\p{L}/u.test(p));
+    const up = parts.slice(1).find((p) => !SHOW_SKIP.test(p.toLocaleLowerCase('tr')) && p.length >= 2 && p.length <= 40 && p === p.toLocaleUpperCase('tr') && /\p{L}/u.test(p));
     if (!up) return '';
     return trTitle(up.replace(/\s+MAX$/, '').replace(/\b1O\b/, '10').replace(/^(YENİ|NOSTALJİK?)\s+/, '').split(':')[0].replace(/[!,]+/g, '').replace(/[‐-―]/g, ' ').trim());
   }

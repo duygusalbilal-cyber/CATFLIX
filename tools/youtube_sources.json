@@ -195,12 +195,11 @@
       "kind": "cizgi",
       "kids": true,
       "min_duration": 300,
-      "min_followers": 300000,
+      "min_followers": 1000000,
       "name_match": "oscar",
       "urls": [
-        "https://www.youtube.com/@OscarsOasisOfficial/videos",
-        "https://www.youtube.com/@oscarsoasis/videos",
-        "https://www.youtube.com/c/OscarsOasis/videos"
+        "https://www.youtube.com/@oscarsoasisofficial/videos",
+        "https://www.youtube.com/@oscarsoasisofficial"
       ],
       "desc": "Oscar's Oasis'in resmî kanalı (konuşmasız çizgi film).",
       "max": 2000,
@@ -221,25 +220,6 @@
         "https://www.youtube.com/c/LarvaTUBA/videos"
       ],
       "desc": "Larva'nın resmî kanalı (konuşmasız çizgi film).",
-      "max": 2000,
-      "exclude": "fragman|trailer|#shorts"
-    },
-    {
-      "id": "pepee",
-      "name": "Pepee",
-      "cat": "cocuk",
-      "kind": "cizgi",
-      "kids": true,
-      "min_duration": 300,
-      "min_followers": 500000,
-      "name_match": "pepee",
-      "urls": [
-        "https://www.youtube.com/@pepee/videos",
-        "https://www.youtube.com/@Pepee/videos",
-        "https://www.youtube.com/c/Pepee/videos",
-        "https://www.youtube.com/user/pepee/videos"
-      ],
-      "desc": "Pepee'nin resmî kanalı.",
       "max": 2000,
       "exclude": "fragman|trailer|#shorts"
     },
