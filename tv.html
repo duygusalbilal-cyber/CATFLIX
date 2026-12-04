@@ -40,6 +40,9 @@
   #nextcard.on { display: block; }
   #nextcard b { display: block; font-size: 1.6vw; margin-top: .3vw; }
   #browse { display: inline-block; margin-top: 22px; padding: 12px 26px; border-radius: 999px; background: #222; color: #fff; text-decoration: none; font-size: 20px; border: 2px solid #444; }
+  .castmsg { display: none; margin-top: 3vw; color: #d0d0d6; font-size: 1.7vw; line-height: 1.6; }
+  body.cast .castmsg { display: block; }
+  body.cast .codebox, body.cast .steps, body.cast #browse { display: none; }
   #browse:focus { outline: none; border-color: #e50914; background: #e50914; }
 </style>
 </head>
@@ -51,6 +54,7 @@
     <div class="slogan">Sinemanın ve Dizilerin Yeni Adresi</div>
     <div class="codebox"><small>TV kodu</small><div id="code">······</div></div>
     <div class="steps">Telefonunda CATFLIX'i aç → üstteki <b>TV'ye Bağlan</b> simgesine dokun → bu kodu gir.<br>Android uygulamasıyla bağlanırsan kod kendiliğinden girilir.</div>
+    <div class="castmsg">Google Cast ile bağlandı.<br>Telefonundaki CATFLIX'ten bir film ya da kanal seç; burada oynatılır.</div>
     <div id="peer"></div>
     <a id="browse" href="index.html" tabindex="0">CATFLIX'te kumandayla gez</a>
   </div>
@@ -60,6 +64,10 @@
   </div>
   <div id="msg"></div>
 
+<script>
+  // Google Cast alıcısı olarak açıldıysa (tv.html?cast=1) Google'ın alıcı kütüphanesi yüklenir
+  if (/[?&]cast=1/.test(location.search)) document.write('<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"><\/script>');
+</script>
 <script src="js/tv/relay.js"></script>
 <script>
 (function () {
@@ -250,7 +258,36 @@
   }
 
   // ---------- Köprü ----------
-  var relay = CFRelay.connect({
+  // Google Cast: telefon (Android uygulaması ya da Chrome) özel mesaj kanalıyla komut gönderir, durum aynı kanaldan döner.
+  var CAST = /[?&]cast=1/.test(location.search) && window.cast && cast.framework;
+  function castRelay() {
+    var NS = 'urn:x-cast:io.github.catflix';
+    var ctx = cast.framework.CastReceiverContext.getInstance();
+    var idleTimer = null;
+    function checkIdle() {
+      clearTimeout(idleTimer);
+      // Telefon bağlı değilse ve bir şey oynamıyorsa 5 dakika sonra alıcı kapanır
+      idleTimer = setTimeout(function () { if (!ctx.getSenders().length && S.state !== 'playing') ctx.stop(); }, 300000);
+    }
+    ctx.addCustomMessageListener(NS, function (ev) {
+      var d = ev.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+      onCmd(d);
+    });
+    ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED, function () { clearTimeout(idleTimer); report(); });
+    ctx.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function () { checkIdle(); });
+    var o = new cast.framework.CastReceiverOptions();
+    o.disableIdleTimeout = true; o.skipPlayersLoad = true; o.maxInactivity = 3600;
+    o.customNamespaces = {}; o.customNamespaces[NS] = cast.framework.system.MessageType.JSON;
+    ctx.start(o);
+    $('net').textContent = '● Google Cast'; $('net').className = 'on';
+    document.body.className += ' cast';
+    checkIdle();
+    return {
+      send: function (kind, obj) { if (kind !== 'st') return; try { ctx.sendCustomMessage(NS, undefined, obj); } catch (e) {} },
+      close: function () {},
+    };
+  }
+  var relay = CAST ? castRelay() : CFRelay.connect({
     code: code, role: 'tv',
     onMessage: function (kind, obj) { if (kind === 'cmd') onCmd(obj); },
     onState: function (on) {

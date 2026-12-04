@@ -9,16 +9,19 @@
 // Oynatma komutları ve TV'nin durumu js/tv/relay.js köprüsüyle taşınır.
 import '../tv/relay.js';
 import { esc, icon, toast } from '../core/utils.js';
+import { CAST_APP_ID, CAST_NS } from '../tv/cast-config.js';
 
 const SITE = new URL('../../', import.meta.url).href;            // .../CATFLIX/
 const TV_URL = new URL('tv.html', SITE).href;
 const TV_APP_ID = 'io.github.duygusalbilal.catflix';
 const SAVE = 'catflix.cast';
 const native = () => window.CatflixTV || null;                      // Android uygulamasının yerel köprüsü
+const gnative = () => (CAST_APP_ID && window.CatflixCast) || null;  // Android uygulamasının Google Cast köprüsü
+const isChrome = /chrome|crios/i.test(navigator.userAgent) && !/edg\/|opr\/|samsungbrowser|catflixapp/i.test(navigator.userAgent);
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const devName = () => (/android/i.test(navigator.userAgent) ? 'Android telefon' : isIOS ? (/ipad/i.test(navigator.userAgent) ? 'iPad' : 'iPhone') : 'Bilgisayar');
 
-const C = { code: '', tvName: '', ip: '', relay: null, st: null, rx: 0, online: false, waiting: null, lastProg: 0, progressCb: null, nativeState: '', devices: [], scanning: false };
+const C = { mode: '', gc: { devices: [], scanning: false, state: '', web: false }, code: '', tvName: '', ip: '', relay: null, st: null, rx: 0, online: false, waiting: null, lastProg: 0, progressCb: null, nativeState: '', devices: [], scanning: false };
 let sheet = null, mini = null, topbarEl = null;
 
 // ---------------- Bağlantı ----------------
@@ -27,7 +30,7 @@ function forget() { try { localStorage.removeItem(SAVE); } catch {} }
 
 function connectCode(code, { tvName = '', ip = '', silent = false, wait = 15000 } = {}) {
   disconnect(true);
-  C.code = code; C.tvName = tvName; C.ip = ip; C.st = null; C.online = false;
+  C.code = code; C.tvName = tvName; C.ip = ip; C.st = null; C.online = false; C.mode = 'relay';
   C.relay = window.CFRelay.connect({
     code, role: 'phone',
     onMessage: (kind, obj) => { if (kind === 'st') onStatus(obj); },
@@ -66,11 +69,76 @@ function disconnect(quiet) {
   clearTimeout(C.waiting);
   try { C.relay?.close(); } catch {}
   C.relay = null; C.online = false; C.st = null; C.progressCb = null;
-  if (!quiet) { forget(); try { native()?.disconnect(); } catch {} C.ip = ''; C.tvName = ''; toast('TV bağlantısı kesildi', 'ok'); }
+  if (!quiet) { forget(); if (C.mode !== 'cast') { try { native()?.disconnect(); } catch {} } C.ip = ''; C.tvName = ''; toast('TV bağlantısı kesildi', 'ok'); }
+  C.mode = '';
   refresh();
 }
 
 const send = (cmd) => { if (C.relay) C.relay.send('cmd', cmd); };
+// ---------------- Google Cast ----------------
+// Cihazda CATFLIX alıcısı (tv.html?cast=1) açılır; komutlar ve durum özel mesaj kanalıyla taşınır.
+function castTransport(name, sendFn, endFn) {
+  if (C.mode === 'cast') C.relay = null; // aynı oturum yeniden bağlandı: oturumu kapatmadan aktarımı yenile
+  disconnect(true);
+  C.mode = 'cast'; C.tvName = name || 'TV'; C.code = ''; C.ip = ''; C.st = null; C.online = false; C.gc.state = 'waiting';
+  C.relay = { send: (kind, obj) => { if (kind === 'cmd') sendFn(obj); }, close: endFn };
+  sendFn({ c: 'hello', name: devName() });
+  clearTimeout(C.waiting);
+  C.waiting = setTimeout(() => { if (!C.online && C.mode === 'cast') sendFn({ c: 'ping' }); }, 2500);
+  refresh();
+}
+function castEnded() {
+  C.gc.state = '';
+  if (C.mode === 'cast') { const was = C.online; C.relay = null; C.online = false; C.st = null; C.mode = ''; if (was) toast('Google Cast bağlantısı kapandı', 'err'); refresh(); }
+  else drawSheet();
+}
+window.__cfCastNative = (ev) => {
+  if (!ev) return;
+  if (ev.ev === 'devices') { C.gc.devices = ev.list || []; C.gc.scanning = !!ev.scanning; }
+  else if (ev.ev === 'connecting') C.gc.state = 'connecting';
+  else if (ev.ev === 'connected') castTransport(ev.name, (o) => { try { window.CatflixCast.send(JSON.stringify(o)); } catch {} }, () => { try { window.CatflixCast.disconnect(); } catch {} });
+  else if (ev.ev === 'msg') { if (C.mode === 'cast') { C.gc.state = ''; onStatus(ev.data); } return; }
+  else if (ev.ev === 'ended') return castEnded();
+  else if (ev.ev === 'error') { C.gc.state = ''; toast(ev.msg || 'Google Cast bağlantısı kurulamadı', 'err'); }
+  drawSheet();
+};
+function gcScan() {
+  const g = gnative();
+  if (g) { try { g.setAppId(CAST_APP_ID); C.gc.scanning = true; g.discover(); } catch {} drawSheet(); return; }
+  loadWebCast();
+}
+// Chrome (Android/bilgisayar): Google'ın Cast gönderici kütüphanesi
+let webCastLoading = false;
+function loadWebCast() {
+  if (!CAST_APP_ID || !isChrome || isIOS || native() || webCastLoading || C.gc.web) return;
+  webCastLoading = true;
+  window.__onGCastApiAvailable = (ok) => {
+    if (!ok || !window.cast?.framework) return;
+    const ctx = cast.framework.CastContext.getInstance();
+    ctx.setOptions({ receiverApplicationId: CAST_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+    ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
+      const S = cast.framework.SessionState;
+      if (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED) webAttach(ctx.getCurrentSession());
+      if (e.sessionState === S.SESSION_ENDED) castEnded();
+      if (e.sessionState === S.SESSION_START_FAILED) { C.gc.state = ''; drawSheet(); }
+    });
+    C.gc.web = true; drawSheet();
+  };
+  const sc = document.createElement('script');
+  sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+  document.head.appendChild(sc);
+}
+function webAttach(session) {
+  if (!session) return;
+  session.addMessageListener(CAST_NS, (ns, m) => { if (C.mode !== 'cast') return; try { C.gc.state = ''; onStatus(typeof m === 'string' ? JSON.parse(m) : m); } catch {} });
+  const name = session.getCastDevice()?.friendlyName || 'TV';
+  castTransport(name, (o) => session.sendMessage(CAST_NS, o).catch(() => {}), () => { try { cast.framework.CastContext.getInstance().endCurrentSession(true); } catch {} });
+}
+function gcWebPick() {
+  C.gc.state = 'connecting'; drawSheet();
+  cast.framework.CastContext.getInstance().requestSession().catch(() => { C.gc.state = ''; drawSheet(); });
+}
+
 const curT = () => { const s = C.st; if (!s) return 0; return s.state === 'playing' && !s.live ? Math.min(s.d || 1e9, s.t + (Date.now() - C.rx) / 1000) : s.t; };
 
 // ---------------- Oynatmayı TV'ye yönlendirme ----------------
@@ -177,8 +245,9 @@ function openSheet() {
   updateMini();
   drawSheet();
   if (native() && !C.online && !C.devices.length) scan();
+  if (!C.online && CAST_APP_ID) gcScan();
 }
-function closeSheet() { sheet?.remove(); sheet = null; document.removeEventListener('keydown', escClose); updateMini(); }
+function closeSheet() { try { if (gnative() && C.gc.scanning) window.CatflixCast.stopDiscovery(); } catch {} sheet?.remove(); sheet = null; document.removeEventListener('keydown', escClose); updateMini(); }
 const escClose = (e) => { if (e.key === 'Escape') closeSheet(); };
 
 function scan() { try { C.scanning = true; native().discover(); drawSheet(); } catch { C.scanning = false; } }
@@ -202,6 +271,7 @@ function connectHTML() {
   const nst = C.nativeState;
   const nMsg = { connecting: 'TV\'ye bağlanılıyor…', prompt: 'TV ekranında çıkan soruda <b>İzin ver / Kabul et</b>\'i seç.', paired: 'Eşleşildi. TV\'de CATFLIX açılıyor…', launching: 'TV\'de CATFLIX açılıyor, birkaç saniye sürebilir…' }[nst] || '';
   return `
+    ${gcastHTML()}
     ${n ? `<section class="tvc-sec"><h4>Aynı Wi-Fi'deki LG TV'ler</h4>
       ${nMsg ? `<p class="tvc-status">${nMsg}</p>` : ''}
       <div class="tvc-devs">${C.devices.length ? C.devices.map((d) => `<button class="tvc-dev" data-dev="${esc(d.ip)}" data-name="${esc(d.name || 'LG TV')}">${icon('tv')}<span><b>${esc(d.name || 'LG TV')}</b><small>${esc(d.model || '')} ${esc(d.ip)}</small></span></button>`).join('')
@@ -218,8 +288,6 @@ function connectHTML() {
       <div class="tvc-row"><input class="input tvc-code" data-code inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
         <button class="btn btn-red" data-codego ${waiting ? 'disabled' : ''}>${waiting ? 'Bağlanıyor…' : 'Bağlan'}</button></div>
     </section>
-    <section class="tvc-sec"><h4>Google Cast (Chromecast, Tivibu, Google TV)</h4>
-      <p class="tvc-note">Bir filmi aç → oynatıcının üstündeki <b>yayınla</b> simgesine bas → film YouTube uygulamasında açılır → oradaki yayınla simgesinden TV'ni seç. Telefonun aynı Wi-Fi'de olmalı.</p></section>
     ${isIOS ? `<section class="tvc-sec"><h4>iPhone'da tarama neden yok?</h4><p class="tvc-note">iPhone'daki tarayıcılar güvenlik gereği yerel ağdaki cihazları tarayamaz; bu yüzden kod kullanılır. TV'n AirPlay 2 destekliyorsa (LG 2019 ve sonrası) Denetim Merkezi → <b>Ekran Yansıtma</b> ile de görüntüyü aktarabilirsin.</p></section>` : ''}
     <details class="tvc-sec tvc-more"><summary>TV'ye CATFLIX kurulumu</summary>
       <p class="tvc-note"><b>Kurulumsuz (önerilen):</b> TV'nin Web Tarayıcısı'nda yukarıdaki adresi açıp yer imlerine ekle.${n ? ' Android uygulaması bağlanınca adresi TV\'de kendisi açar.' : ''}</p>
@@ -227,6 +295,23 @@ function connectHTML() {
       <p class="tvc-note"><b>LG uygulaması olarak:</b> CATFLIX webOS uygulama paketi (.ipk) LG'nin Geliştirici Modu ile kurulabilir. LG İçerik Mağazası'nda yayın LG'nin onayına bağlıdır, CATFLIX şu an mağazada değil.
       <a class="link" href="https://github.com/duygusalbilal-cyber/CATFLIX/blob/main/docs/LG-TV.md" target="_blank" rel="noopener">Kurulum adımları ve indirme</a></p>
     </details>`;
+}
+
+function gcastHTML() {
+  const g = gnative(), st = C.gc.state;
+  const head = '<h4>Google Cast · Tivibu, Chromecast, Google TV</h4>';
+  if (!CAST_APP_ID) return `<section class="tvc-sec">${head}<p class="tvc-note">Google Cast desteği hazırlanıyor: CATFLIX alıcısı Google'a kaydedilince burada aynı Wi-Fi'deki cihazların listelenecek.</p></section>`;
+  const status = st === 'connecting' ? '<p class="tvc-status">Cihaza bağlanılıyor…</p>' : st === 'waiting' ? '<p class="tvc-status">TV\'de CATFLIX açılıyor, birkaç saniye sürebilir…</p>' : '';
+  if (g) {
+    const list = C.gc.devices.length ? C.gc.devices.map((d) => `<button class="tvc-dev" data-gc="${esc(d.id)}">${icon('cast')}<span><b>${esc(d.name)}</b><small>${esc(d.desc || 'Google Cast')}</small></span></button>`).join('')
+      : `<p class="tvc-note">${C.gc.scanning ? 'Aranıyor… Cihaz açık ve telefonla aynı Wi-Fi ağında olmalı.' : 'Google Cast cihazı bulunamadı. Cihazın açık ve aynı Wi-Fi ağında olduğundan emin ol.'}</p>`;
+    return `<section class="tvc-sec">${head}${status}<div class="tvc-devs">${list}</div>
+      <div class="tvc-row"><button class="btn btn-ghost btn-sm" data-gcscan>${icon('refresh')} ${C.gc.scanning ? 'Aranıyor…' : 'Yeniden ara'}</button></div></section>`;
+  }
+  if (C.gc.web) return `<section class="tvc-sec">${head}${status}<div class="tvc-row"><button class="btn btn-red" data-gcweb>${icon('cast')} Cihaz seç</button></div><p class="tvc-note">Chrome, aynı Wi-Fi'deki Google Cast cihazlarını listeler.</p></section>`;
+  if (isIOS) return `<section class="tvc-sec">${head}<p class="tvc-note">iPhone'daki tarayıcılar Google Cast'e izin vermez. Android telefondaki CATFLIX uygulamasıyla ya da aşağıdaki <b>TV kodu</b> ile bağlanabilirsin.</p></section>`;
+  if (!isChrome && !native()) return `<section class="tvc-sec">${head}<p class="tvc-note">Google Cast için CATFLIX Android uygulamasını ya da Chrome'u kullan.</p></section>`;
+  return `<section class="tvc-sec">${head}<p class="tvc-note">Google Cast yükleniyor…</p></section>`;
 }
 
 function remoteHTML() {
@@ -252,16 +337,16 @@ function remoteHTML() {
     <div class="tvc-vol">
       <button data-cmd="mute" aria-label="Sesi kapat/aç">${icon(s.muted ? 'mute' : 'volume')}</button>
       <input type="range" min="0" max="100" value="${s.vol ?? 100}" data-vol aria-label="Oynatıcı sesi">
-      ${n ? `<button data-tv="volumeDown" aria-label="TV sesi azalt">TV −</button><button data-tv="volumeUp" aria-label="TV sesi artır">TV +</button>` : ''}
+      ${n && C.mode !== 'cast' ? `<button data-tv="volumeDown" aria-label="TV sesi azalt">TV −</button><button data-tv="volumeUp" aria-label="TV sesi artır">TV +</button>` : ''}
     </div>
-    ${n ? `<div class="tvc-pad">
+    ${n && C.mode !== 'cast' ? `<div class="tvc-pad">
       <span></span><button data-key="UP" aria-label="Yukarı">${icon('up')}</button><span></span>
       <button data-key="LEFT" aria-label="Sol">${icon('chevL')}</button><button class="tvc-ok" data-key="ENTER">OK</button><button data-key="RIGHT" aria-label="Sağ">${icon('chevR')}</button>
       <button data-key="BACK" aria-label="Geri">${icon('back')}</button><button data-key="DOWN" aria-label="Aşağı">${icon('down')}</button><button data-key="HOME" aria-label="Ana ekran">${icon('home')}</button>
     </div>` : ''}
     <div class="tvc-foot">
       ${idle ? '' : `<button class="btn btn-ghost btn-sm" data-cmd="stop">${icon('close')} Oynatmayı durdur</button>`}
-      ${n ? `<button class="btn btn-ghost btn-sm" data-tv="turnOff">${icon('logout')} TV'yi kapat</button>` : ''}
+      ${n && C.mode !== 'cast' ? `<button class="btn btn-ghost btn-sm" data-tv="turnOff">${icon('logout')} TV'yi kapat</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-disc>Bağlantıyı kes</button>
     </div>`;
 }
@@ -277,6 +362,10 @@ function onSheetClick(e) {
   const t = e.target;
   if (t === sheet || t.closest('[data-close]')) return closeSheet();
   if (t.closest('[data-scan]')) return scan();
+  if (t.closest('[data-gcscan]')) return gcScan();
+  if (t.closest('[data-gcweb]')) return gcWebPick();
+  const gcd = t.closest('[data-gc]');
+  if (gcd) { C.gc.state = 'connecting'; drawSheet(); try { window.CatflixCast.connect(gcd.dataset.gc); } catch {} return; }
   const dev = t.closest('[data-dev]');
   if (dev) { C.tvName = dev.dataset.name; C.ip = dev.dataset.dev; C.nativeState = 'connecting'; drawSheet(); try { native().connect(dev.dataset.dev, dev.dataset.name); } catch {} return; }
   if (t.closest('[data-ipgo]')) {
