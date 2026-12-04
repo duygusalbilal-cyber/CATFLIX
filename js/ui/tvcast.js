@@ -212,7 +212,7 @@ function connectHTML() {
     </section>` : ''}
     <section class="tvc-sec"><h4>${n ? 'ya da TV kodu ile bağlan' : 'TV kodu ile bağlan'}</h4>
       <ol class="tvc-steps">
-        <li>LG TV'de <b>Web Tarayıcı</b>'yı aç ve şu adrese git:<br><code class="tvc-url">${esc(TV_URL.replace(/^https:\/\//, ''))}</code>${!n ? '<br><small>CATFLIX TV uygulaması yüklüyse onu aç.</small>' : ''}</li>
+        <li><b>Android TV kutusu</b> (Tivibu, Mi Box, Google TV): kutuda <b>CATFLIX</b> uygulamasını aç.<br><b>LG TV</b>: <b>Web Tarayıcı</b>'da şu adrese git:<br><code class="tvc-url">${esc(TV_URL.replace(/^https:\/\//, ''))}</code>${!n ? '<br><small>CATFLIX TV uygulaması yüklüyse onu aç.</small>' : ''}</li>
         <li>TV ekranında çıkan <b>6 haneli kodu</b> buraya gir:</li>
       </ol>
       <div class="tvc-row"><input class="input tvc-code" data-code inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
@@ -221,7 +221,8 @@ function connectHTML() {
     ${isIOS ? `<section class="tvc-sec"><h4>iPhone'da tarama neden yok?</h4><p class="tvc-note">iPhone'daki tarayıcılar güvenlik gereği yerel ağdaki cihazları tarayamaz; bu yüzden kod kullanılır. TV'n AirPlay 2 destekliyorsa (LG 2019 ve sonrası) Denetim Merkezi → <b>Ekran Yansıtma</b> ile de görüntüyü aktarabilirsin.</p></section>` : ''}
     <details class="tvc-sec tvc-more"><summary>TV'ye CATFLIX kurulumu</summary>
       <p class="tvc-note"><b>Kurulumsuz (önerilen):</b> TV'nin Web Tarayıcısı'nda yukarıdaki adresi açıp yer imlerine ekle.${n ? ' Android uygulaması bağlanınca adresi TV\'de kendisi açar.' : ''}</p>
-      <p class="tvc-note"><b>Uygulama olarak:</b> CATFLIX webOS uygulama paketi (.ipk) LG'nin Geliştirici Modu ile kurulabilir. LG İçerik Mağazası'nda yayın LG'nin onayına bağlıdır, CATFLIX şu an mağazada değil.
+      <p class="tvc-note"><b>Android TV kutusu (Tivibu vb.):</b> Play Store'dan <b>Downloader</b> uygulamasını kur, bilinmeyen kaynaklara izin ver ve <code class="tvc-url">duygusalbilal-cyber.github.io/CATFLIX/apk</code> adresini yaz. CATFLIX kutunun ana ekranında görünür; açınca kod çıkar.</p>
+      <p class="tvc-note"><b>LG uygulaması olarak:</b> CATFLIX webOS uygulama paketi (.ipk) LG'nin Geliştirici Modu ile kurulabilir. LG İçerik Mağazası'nda yayın LG'nin onayına bağlıdır, CATFLIX şu an mağazada değil.
       <a class="link" href="https://github.com/duygusalbilal-cyber/CATFLIX/blob/main/docs/LG-TV.md" target="_blank" rel="noopener">Kurulum adımları ve indirme</a></p>
     </details>`;
 }
