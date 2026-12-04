@@ -14,6 +14,15 @@ export async function render(view) {
   // Önce Cartoon Network dizileri (Tom ve Jerry, Ben 10, Scooby Doo…), sonra diğer kanallar
   const shows = cartoonShows(all, 2).sort((a, b) => (b[1][0].col === 'cartoonnetworktr') - (a[1][0].col === 'cartoonnetworktr'));
   if (!shows.length) { rows.innerHTML = `<div class="page">${emptyState('kid', 'Çizgi filmler yüklenemedi', 'Sayfayı yenilemeyi dene.')}</div>`; return; }
+  // Çizgi filmlerin sinema filmleri: Türkçe fragman ve nerede izleneceği (TMDB)
+  import('./cinema.js').then(async (cx) => {
+    const data = await cx.loadCinema();
+    const list = (data?.sections?.cizgi_sinema || []).map((id) => data.films[id]).filter(Boolean);
+    if (list.length < 3) return;
+    const row = cx.cxRow('Sinema Filmleri · fragman ve nerede izlenir', list);
+    row.addEventListener('click', (e) => { const a = e.target.closest('[data-cx]'); if (!a) return; const f = data.films[a.dataset.cx]; if (f) { e.preventDefault(); cx.openDetail(f); } });
+    rows.prepend(row);
+  }).catch(() => {});
   // Dizi seçici: dokununca o dizinin satırına gider
   const chips = html(`<div class="chips-scroll" style="margin:4px 0 0">${shows.map(([name], i) => `<button class="chip" data-go="${i}">${esc(name)}</button>`).join('')}</div>`);
   page.appendChild(chips);

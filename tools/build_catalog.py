@@ -786,6 +786,11 @@ def trailer_kind(v):
     return 'orijinal'
 
 
+CARTOON_FILM_QUERIES = ['Şirinler', 'Smurfs', 'Rafadan Tayfa', 'Masha and the Bear', 'Ben 10', 'Scooby-Doo', 'Transformers', 'Teen Titans Go',
+                        'Tom and Jerry', 'Kral Şakir', 'Niloya', 'PJ Masks', 'Larva', 'Powerpuff Girls', 'Adventure Time', 'Gumball', 'Pepee',
+                        'Looney Tunes', 'Pırıl', 'Elif ve Arkadaşları', 'Aslan Hürkuş', 'Kukuli']
+
+
 def build_cinema(key):
     """Trend, vizyondaki, yakında, popüler ve en yüksek puanlı filmler/diziler + YouTube fragmanları
     (Türkçe dublaj / Türkçe altyazılı / orijinal). Yalnızca bilgi ve fragman; film yayını yoktur."""
@@ -826,6 +831,23 @@ def build_cinema(key):
         sections[sec] = list(dict.fromkeys(uid))
         for (k, i), u in zip(got, uid):
             ids[u] = (k, i)
+
+    # Çizgi film serilerinin sinema filmleri (Şirinler, Rafadan Tayfa, Scooby-Doo…): yalnızca animasyon türündekiler
+    got = []
+    for q in CARTOON_FILM_QUERIES:
+        try:
+            res = tmdb_get(key, '/search/movie', query=q, include_adult='false')
+        except Exception as e:
+            warn(f'TMDB çizgi film araması ({q}) alınamadı: {e}')
+            continue
+        hits = [r for r in res.get('results', []) if 16 in (r.get('genre_ids') or []) and r.get('poster_path') and not r.get('adult')
+                and (r.get('release_date') or '9999') <= str(today)]
+        hits.sort(key=lambda r: -(r.get('popularity') or 0))
+        got += [('movie', r['id']) for r in hits[:8]]
+    uid = ['m' + str(i) for _, i in got]
+    sections['cizgi_sinema'] = list(dict.fromkeys(uid))
+    for (k, i), u in zip(got, uid):
+        ids[u] = (k, i)
 
     order = {'dublaj': 0, 'altyazi': 1, 'turkce': 2, 'orijinal': 3}
 
