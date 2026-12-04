@@ -54,8 +54,8 @@ export async function render(view) {
   if (cw.length) rows.appendChild(rowEl({ title: store.profile ? `${store.profile.name} için İzlemeye Devam Et` : "İzlemeye Devam Et", items: cw.map((c) => ({ ...c, progress: { ...c.progress, label: c.progress.season ? `S${c.progress.season} B${c.progress.episode}` : '' } })), wide: true }));
 
   if (kids) {
-    add('Çizgi Filmler', ytCat('cocuk'), { wide: true });
-    cartoonShows(ytCat('cocuk')).slice(0, 16).forEach(([name, l]) => add(name, l, { wide: true }));
+    add('Çizgi Filmler', ytCat('cocuk'), { wide: true, more: '#/cizgi-film' });
+    cartoonShows(ytCat('cocuk')).slice(0, 16).forEach(([name, l]) => add(name, l, { wide: true, more: '#/cizgi-film' }));
     add('Aile Filmleri', byGenre(lib, 'aile'), { wide: true });
     add('Belgeseller', ytCat('belgesel-tr'), { wide: true });
     return;
@@ -63,6 +63,8 @@ export async function render(view) {
 
   const W = { wide: true };
   add('En Çok İzlenen Filmler', films, { ...W, more: '#/filmler' });
+  // Çizgi filmler üstte: Tom ve Jerry, Ben 10, Maşa… (tümü Çizgi Film sayfasında)
+  add('Çizgi Filmler', ytCat('cocuk'), { ...W, more: '#/cizgi-film', tag: 'YENİ' });
   const cineAnchor = document.createElement('div'); rows.appendChild(cineAnchor);
   import('./cinema.js').then((m) => m.cinemaRows(rows, cineAnchor)).catch(() => {});
   add('Yeni Türk Filmleri', ytCat('yeni-turk'), { ...W, more: '#/ucretsiz/yeni-turk', tag: 'TÜRKÇE' });
@@ -80,8 +82,7 @@ export async function render(view) {
   add('Aile Filmleri', byGenre(lib, 'aile'), { ...W, more: '#/filmler?tur=aile' });
   add('Macera', byGenre(lib, 'macera'), { ...W, more: '#/filmler?tur=macera' });
   add('Türk Filmleri', ytCat('turk-film'), { ...W, more: '#/ucretsiz/turk-film', tag: 'TÜRKÇE' });
-  add('Çizgi Filmler', ytCat('cocuk'), { ...W, more: '#/ucretsiz/cocuk' });
-  cartoonShows(ytCat('cocuk')).slice(0, 10).forEach(([name, l]) => add(name, l, { ...W, more: '#/ucretsiz/cocuk', tag: 'ÇİZGİ FİLM' }));
+
   add('Belgeseller', ytCat('belgesel-tr'), { ...W, more: '#/belgesel' });
 
   // ---------- TMDB keşif satırları (yalnızca bilgi ve fragman; anahtar tanımlıysa) ----------

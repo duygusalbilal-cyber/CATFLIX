@@ -26,6 +26,7 @@ const routes = [
   [/^\/sinema$/, 'cinema'],
   [/^\/sinema\/(\d+)$/, 'cinema', (m) => ({ id: m[1] })],
   [/^\/canli-tv$/, 'live'],
+  [/^\/cizgi-film$/, 'cartoons'],
   [/^\/listem$/, 'mylist'],
   [/^\/ara$/, 'search'],
   [/^\/film\/(\d+)$/, 'title', (m) => ({ type: 'movie', id: m[1] })],
@@ -97,6 +98,7 @@ const NAV = [
   ['#/', 'Ana Sayfa', /^\/?$/],
   ['#/filmler', 'Filmler', /^\/filmler|^\/f\//],
   ['#/ucretsiz', 'Türk Yapımları', /^\/ucretsiz|^\/yt/],
+  ['#/cizgi-film', 'Çizgi Film', /^\/cizgi-film/],
   ['#/sinema', 'Sinema', /^\/sinema/],
   ['#/belgesel', 'Belgeseller', /^\/belgesel/],
   ['#/canli-tv', 'Canlı TV', /^\/canli-tv/],
@@ -108,6 +110,7 @@ const TABS = [
   ['#/filmler', 'Filmler', 'tv', /^\/filmler|^\/f\//],
   ['#/sinema', 'Sinema', 'film', /^\/sinema/],
   ['#/ucretsiz', 'Türkçe', 'play', /^\/ucretsiz|^\/yt|^\/diziler|^\/belgesel/],
+  ['#/cizgi-film', 'Çizgi', 'kid', /^\/cizgi-film/],
   ['#/canli-tv', 'Canlı TV', 'live', /^\/canli-tv/],
   ['#/listem', 'Listem', 'bookmark', /^\/listem/],
 ];
@@ -117,7 +120,7 @@ function renderChrome() {
   const kids = p?.kids;
   const keyless = !hasKey();
   let nav = NAV.filter((n) => n[3] !== 'key' || !keyless);
-  if (kids) nav = nav.filter(([h]) => ['#/', '#/ucretsiz', '#/filmler', '#/listem'].includes(h));
+  if (kids) nav = nav.filter(([h]) => ['#/', '#/cizgi-film', '#/ucretsiz', '#/filmler', '#/listem'].includes(h));
   topbar.innerHTML = `
     <a class="logo" href="#/" aria-label="CATFLIX ana sayfa"><img src="assets/logo-mark.png" alt=""><span class="brand-word"><b>CAT</b><i>FLIX</i></span></a>
     <nav class="nav-links" aria-label="Ana menü">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
