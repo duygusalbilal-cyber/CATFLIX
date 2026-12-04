@@ -121,24 +121,6 @@
       "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|turkish (horror|comedy|drama|romantic|action|family)?\\s*(movie|film)|watch turkish|classic turkish|old turkish|turkish comedy|turkish drama|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$"
     },
     {
-      "id": "sinemago",
-      "name": "SinemaGo",
-      "cat": "dublaj",
-      "kind": "film",
-      "min_duration": 3600,
-      "min_followers": 1000000,
-      "name_match": "sinema\\s*go",
-      "urls": [
-        "https://www.youtube.com/@SinemaGo/videos",
-        "https://www.youtube.com/c/SinemaGo/videos",
-        "https://www.youtube.com/@sinemago/videos"
-      ],
-      "desc": "Türkçe dublajlı yabancı filmler; SinemaGo YouTube kanalının kendi yayını.",
-      "max": 2000,
-      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|fragman|trailer|kamera arkası|röportaj|\\d+\\.?\\s*bölüm",
-      "exclude_series": true
-    },
-    {
       "id": "yabancisinema",
       "name": "Yabancı Sinema",
       "cat": "dublaj",
@@ -161,16 +143,13 @@
       "cat": "yesilcam",
       "kind": "film",
       "min_duration": 3600,
-      "min_followers": 200000,
+      "min_followers": 500000,
       "name_match": "g[üu]l[şs]ah",
       "urls": [
-        "https://www.youtube.com/@GulsahFilm/videos",
-        "https://www.youtube.com/@gulsahfilm/videos",
-        "https://www.youtube.com/c/GulsahFilm/videos",
-        "https://www.youtube.com/user/GulsahFilm/videos"
+        "https://www.youtube.com/channel/UCHumSHRFQ8skiHTY75sxytQ/videos"
       ],
       "desc": "Kemal Sunal filmlerinin hak sahibi Gülşah Film'in resmî kanalı.",
-      "max": 800,
+      "max": 1200,
       "genres": [
         "komedi"
       ]
