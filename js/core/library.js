@@ -127,7 +127,7 @@ function showMap(items) {
   }
   const out = new Map();
   for (const [x, keys] of cands) {
-    const best = keys.filter((k) => cnt.get(k) >= 3).sort((a, b) => cnt.get(b) - cnt.get(a))[0];
+    const best = keys.filter((k) => cnt.get(k) >= 2).sort((a, b) => cnt.get(b) - cnt.get(a))[0];
     if (!best) continue;
     const l = label.get(best) || best;
     out.set(x, ALIASES.some(([, n]) => n === best) ? best : (l === l.toLocaleUpperCase('tr') ? trTitle(l) : l));
