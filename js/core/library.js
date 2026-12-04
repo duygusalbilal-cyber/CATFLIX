@@ -101,25 +101,52 @@ const trTitle = (s) => {
     return low.replace(/\p{L}/u, (c) => c.toLocaleUpperCase(tr ? 'tr' : 'en'));
   }).join(' ');
 };
-export function showOf(x) {
-  const parts = (x.raw || '').split('|').map((p) => p.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim()).filter(Boolean);
-  if (x.col === 'cartoonnetworktr') {
-    const up = parts.slice(1).find((p) => !SHOW_SKIP.test(p.toLocaleLowerCase('tr')) && p.length >= 2 && p.length <= 40 && p === p.toLocaleUpperCase('tr') && /\p{L}/u.test(p));
-    if (!up) return '';
-    return trTitle(up.replace(/\s+MAX$/, '').replace(/\b1O\b/, '10').replace(/^(YENİ|NOSTALJİK?)\s+/, '').split(':')[0].replace(/[!,]+/g, '').replace(/[‐-―]/g, ' ').trim());
+const ALIASES = [[/^ben ?10/, 'Ben 10'], [/^adventure ?time/, 'Adventure Time'], [/^teen ?titans/, 'Teen Titans Go!'], [/gumball/, "Gumball'ın Muhteşem Tuhaf Dünyası"],
+  [/^s[üu]rekli dizi/, 'Sürekli Dizi'], [/scooby/, 'Scooby Doo'], [/^tom (ve|and) jerry/, 'Tom ve Jerry'], [/^lego city/, 'Lego City'], [/^powerpuff/, 'Powerpuff Girls'], [/^kral [şs]akir/, 'Kral Şakir']];
+const cleanSeg = (p) => p.replace(/[\u{1F300}-\u{1FAFF}☀-➿​]/gu, '').replace(/@\S+/g, '').replace(/#\S+/g, '').trim();
+const segKey = (p) => {
+  let t = p.toLocaleLowerCase('tr').replace(/^(yeni|nostaljik?)\s+/, '').split(':')[0].replace(/\b1o\b/, '10').replace(/\s+max$/, '').trim();
+  for (const [re, name] of ALIASES) if (re.test(t)) return name;
+  return t.replace(/ı/g, 'i').replace(/[^a-z0-9çğöşü]+/g, ' ').trim(); // ı/i ve noktalama farkları aynı dizi sayılır
+};
+// Bir çizgi film bölümünün hangi diziye ait olduğu: başlıktaki "|" ile ayrılmış parçalardan, kanalda en az 3 kez geçen dizi adı
+function showMap(items) {
+  const cnt = new Map(), cands = new Map(), label = new Map();
+  for (const x of items) {
+    const parts = (x.raw || '').split('|').map(cleanSeg).filter((p) => p && p.length <= 45 && !SHOW_SKIP.test(p.toLocaleLowerCase('tr')) && !/canl[ıi]|sezon|part \d|^\d/i.test(p));
+    const keys = [];
+    for (const p of parts) {
+      const k = segKey(p); if (k.length < 3 || keys.includes(k)) continue;
+      keys.push(k);
+      // Görünen ad: karışık harfli (düzgün yazılmış) hâli tercih edilir
+      const disp = p.split(':')[0].replace(/^(YENİ|Yeni|NOSTALJİK?|Nostaljik)\s+/, '').trim();
+      if (!label.has(k) || (label.get(k) === label.get(k).toLocaleUpperCase('tr') && disp !== disp.toLocaleUpperCase('tr'))) label.set(k, disp);
+    }
+    cands.set(x, keys);
+    keys.forEach((k) => cnt.set(k, (cnt.get(k) || 0) + 1));
   }
+  const out = new Map();
+  for (const [x, keys] of cands) {
+    const best = keys.filter((k) => cnt.get(k) >= 3).sort((a, b) => cnt.get(b) - cnt.get(a))[0];
+    if (!best) continue;
+    const l = label.get(best) || best;
+    out.set(x, ALIASES.some(([, n]) => n === best) ? best : (l === l.toLocaleUpperCase('tr') ? trTitle(l) : l));
+  }
+  return out;
+}
+export function showOf(x, map) {
+  if (x.col === 'cartoonnetworktr') return map ? map.get(x) || '' : '';
   return x.badge || '';
 }
 export function cartoonShows(items, min = 4) {
+  const cn = showMap(items.filter((x) => x.col === 'cartoonnetworktr'));
   const m = new Map();
-  const names = new Map();
   for (const x of items) {
-    const n = showOf(x); if (!n) continue;
-    const k = n.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '');
-    if (!m.has(k)) { m.set(k, []); names.set(k, n); }
-    m.get(k).push(x);
+    const n = showOf(x, cn); if (!n) continue;
+    if (!m.has(n)) m.set(n, []);
+    m.get(n).push(x);
   }
-  return [...m.entries()].map(([k, l]) => [names.get(k), l]).filter(([, l]) => l.length >= min).sort((a, b) => b[1].length - a[1].length);
+  return [...m.entries()].filter(([, l]) => l.length >= min).sort((a, b) => b[1].length - a[1].length);
 }
 
 export function cleanYt(s, chName = '') {
