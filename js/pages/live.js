@@ -9,6 +9,7 @@ import { emptyState } from '../ui/components.js';
 
 const PAGE = 120;
 const G = 'catflix.guestLive';
+const USER_M3U = false; // M3U ekleme yalnızca site sahibinde (depo üzerinden)
 const guest = () => { try { return JSON.parse(localStorage.getItem(G)) || { playlists: [], favChannels: [], recent: [] }; } catch { return { playlists: [], favChannels: [], recent: [] }; } };
 function bag() {
   if (store.profile) { store.profile.playlists ||= []; store.profile.favChannels ||= []; store.profile.recentChannels ||= []; return { playlists: store.profile.playlists, favChannels: store.profile.favChannels, recent: store.profile.recentChannels, save: () => store.touch() }; }
@@ -66,7 +67,7 @@ export async function render(view) {
     <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px">
       <div><h1 class="page-title"><span class="live-dot" style="vertical-align:middle;margin-right:10px"></span>Canlı TV</h1>
       <p class="page-sub" style="margin:0">${builtIn.length} kanal · yayıncıların ücretsiz sunduğu yayınlar · düzenli sağlık kontrolü ve yedek yayın</p></div>
-      <div class="filters" style="margin:0"><button class="btn btn-outline btn-sm" data-add>${icon('plus')} M3U ekle</button><button class="btn btn-outline btn-sm" data-manage>${icon('list')} Listelerim</button></div>
+
     </div>
     <div class="chips-scroll" data-tabs style="margin-bottom:10px"></div>
     <div class="chips-scroll" data-themes style="margin:0 0 14px"></div>
@@ -157,10 +158,13 @@ export async function render(view) {
     playLiveChannel(list, list.findIndex((c) => c.id === id), { onClose: () => drawTabs() });
   };
   grid.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset.id) e.target.click(); };
-  view.querySelector('[data-add]').onclick = () => addDialog(async () => { userCh = await loadUser(); st.tab = 'user'; redraw(); });
-  view.querySelector('[data-manage]').onclick = () => manageDialog(async () => { userCh = await loadUser(); redraw(); });
+  // Kullanıcıların kendi M3U listesi eklemesi kapatıldı: kanal listesi yalnızca site sahibinin
+  // GitHub deposundaki kaynaklardan (tools/build_catalog.py → live.json) gelir.
+  if (USER_M3U) view.querySelector('[data-add]').onclick = () => addDialog(async () => { userCh = await loadUser(); st.tab = 'user'; redraw(); });
+  if (USER_M3U) view.querySelector('[data-manage]').onclick = () => manageDialog(async () => { userCh = await loadUser(); redraw(); });
 
   async function loadUser() {
+    if (!USER_M3U) return [];
     const out = [];
     for (const p of B.playlists.filter((x) => x.enabled !== false)) {
       const ck = 'm3u:' + (p.url || p.id);
