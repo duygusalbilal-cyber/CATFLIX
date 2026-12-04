@@ -70,7 +70,6 @@ export async function render(view) {
   // Oyuncu satırları (başlığında oyuncu adı geçen en az 3 film varsa)
   STAR_ACTORS.forEach(([name, re]) => { const l = byActor(lib, re); if (l.length >= 3) add(`${name} Filmleri`, l, { ...W, more: `#/filmler?q=${encodeURIComponent(name)}` }); });
   add('Aksiyon Filmleri', byGenre(lib, 'aksiyon'), { ...W, more: '#/filmler?tur=aksiyon' });
-  add('Türkçe Dublaj Filmler', ytCat('dublaj'), { ...W, more: '#/ucretsiz/dublaj' });
   add('Yeşilçam Klasikleri', ytCat('yesilcam'), { ...W, more: '#/ucretsiz/yesilcam', tag: 'TÜRKÇE' });
   liveRow(rows, lib);
   add('Gerilim ve Polisiye', byGenre(lib, 'gerilim'), { ...W, more: '#/filmler?tur=gerilim' });
