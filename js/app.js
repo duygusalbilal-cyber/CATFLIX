@@ -123,6 +123,7 @@ function renderChrome() {
     <a class="logo" href="#/" aria-label="CATFLIX ana sayfa"><img src="assets/logo-mark.png" alt=""><span class="brand-word"><b>CAT</b><i>FLIX</i></span></a>
     <nav class="nav-links" aria-label="Ana menü">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
     <div class="topbar-right">
+      <button class="icon-btn cast-btn" data-cast aria-label="TV'ye Bağlan" title="TV'ye Bağlan">${icon('cast')}</button>
       <a class="icon-btn" href="#/ara" aria-label="Ara">${icon('search')}</a>
       ${store.user ? `<div style="position:relative"><button class="icon-btn" data-bell aria-label="Bildirimler">${icon('bell')}<span class="badge-dot hidden" data-count></span></button></div>` : ''}
       ${store.user && p ? `<div style="position:relative"><button class="profile-btn" data-prof aria-label="Profil menüsü"><img class="avatar" src="${esc(avatarSrc(p.avatar))}" alt=""><span class="desk-only">${icon('chevD').replace('<svg', '<svg style="width:16px;height:16px"')}</span></button></div>`
@@ -270,6 +271,9 @@ export { router, refreshNotifs };
 export const appSettings = settings;
 
 footer.addEventListener('click', (e) => { if (e.target.closest('[data-install]')) { e.preventDefault(); import('./ui/install.js').then((m) => m.showInstall(true)); } });
+
+// TV'ye Bağlan (LG webOS): düğme, bağlantı ve kumanda
+import('./ui/tvcast.js').then((m) => m.initCast(topbar)).catch(() => {});
 
 // Ana ekrana ekleme önerisi
 import('./ui/install.js').then((m) => { m.autoSuggest(); window.__catflixInstall = m; }).catch(() => {});

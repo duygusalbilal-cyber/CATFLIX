@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback customCallback;
     private ValueCallback<Uri[]> fileCallback;
     private WebChromeClient chrome;
+    private TvBridge tv;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -67,7 +68,16 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
+        // "TV'ye Bağlan": LG webOS TV bulma/eşleşme/kumanda köprüsü (yalnızca CATFLIX sayfasında etkin)
+        tv = new TvBridge(this, web);
+        web.addJavascriptInterface(tv, "CatflixTV");
+
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                tv.allowed = url != null && HOST.equals(Uri.parse(url).getHost());
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 if (!req.isForMainFrame()) return false;
@@ -205,7 +215,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (web != null) { web.destroy(); web = null; }
+        if (tv != null) tv.disconnect();
+        if (web != null) { web.removeJavascriptInterface("CatflixTV"); web.destroy(); web = null; }
         super.onDestroy();
     }
 }

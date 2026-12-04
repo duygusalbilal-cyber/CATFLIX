@@ -1035,3 +1035,59 @@ video.enh-hidden { opacity: 0; }
 @media (min-width:900px){.cf-install{align-items:center;padding:20px}}
 /* Uygulama olarak açıldığında (ana ekrandan) */
 @media (display-mode: standalone){ .footer{padding-bottom:calc(60px + var(--tabbar-h) + var(--safe-b))} }
+
+/* ================= TV'ye Bağlan ================= */
+body.tv-connected .cast-btn { color: var(--red-2); background: rgba(225,6,0,.14); }
+body.tv-connected .cast-btn svg { filter: drop-shadow(0 0 6px rgba(225,6,0,.7)); }
+.tvc-back { position: fixed; inset: 0; z-index: 1400; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; animation: cfIn .2s ease both; }
+.tvc-sheet { width: min(520px, 100%); max-height: 88vh; overflow: auto; background: #101010; border: 1.5px solid rgba(225,6,0,.5); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -16px 60px rgba(0,0,0,.6); animation: insUp .35s var(--ease) both; }
+@media (min-width: 900px) { .tvc-back { align-items: center; } .tvc-sheet { border-radius: 22px; border-bottom: 1.5px solid rgba(225,6,0,.5); } }
+.tvc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tvc-head b { font-size: 18px; flex: 1; }
+.tvc-ic svg { width: 26px; height: 26px; color: var(--red-2); }
+.tvc-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #222; color: #ccc; display: grid; place-items: center; cursor: pointer; }
+.tvc-x svg { width: 18px; height: 18px; }
+.tvc-sec { border-top: 1px solid #222; padding: 14px 0 4px; }
+.tvc-sec h4 { margin: 0 0 10px; font-size: 13px; color: #aaa; text-transform: uppercase; letter-spacing: .06em; }
+.tvc-note { color: #9a9a9a; font-size: 13.5px; line-height: 1.5; margin: 8px 0; }
+.tvc-status { background: rgba(225,6,0,.12); border: 1px solid rgba(225,6,0,.4); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 0 0 10px; }
+.tvc-devs { display: grid; gap: 8px; }
+.tvc-dev { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1.5px solid #2a2a2a; background: #171717; color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.tvc-dev:hover, .tvc-dev:focus { border-color: var(--red); }
+.tvc-dev svg { width: 28px; height: 28px; color: var(--red-2); flex: none; }
+.tvc-dev b { display: block; } .tvc-dev small { color: #999; }
+.tvc-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.tvc-row .input { flex: 1; min-width: 0; }
+.tvc-ip { font-size: 14px; }
+.tvc-code { font-size: 26px; letter-spacing: .35em; text-align: center; font-weight: 800; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.tvc-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.5; color: #ddd; }
+.tvc-url { display: inline-block; margin-top: 4px; padding: 4px 8px; border-radius: 8px; background: #1d1d1d; color: #fff; font-size: 13px; word-break: break-all; user-select: all; }
+.tvc-more summary { cursor: pointer; color: #ccc; font-weight: 700; font-size: 14px; padding-bottom: 6px; }
+.tvc-now { padding: 8px 0 12px; }
+.tvc-title { display: block; font-size: 18px; line-height: 1.3; }
+.tvc-now small { color: #aaa; }
+.tvc-err { color: #ff6b63; font-size: 13.5px; margin: 8px 0 0; }
+.tvc-live { margin-top: 10px; font-weight: 800; color: var(--red-2); display: flex; align-items: center; gap: 8px; }
+.tvc-seek { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12.5px; color: #bbb; font-variant-numeric: tabular-nums; }
+.tvc-seek input, .tvc-vol input { flex: 1; accent-color: var(--red); }
+.tvc-ctrl { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px 12px; }
+.tvc-ctrl button, .tvc-vol button, .tvc-pad button { border: 0; background: #1c1c1c; color: #fff; border-radius: 50%; width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer; font: 700 13px Outfit, sans-serif; }
+.tvc-ctrl button:disabled { opacity: .3; }
+.tvc-ctrl svg, .tvc-pad svg, .tvc-vol svg { width: 24px; height: 24px; }
+.tvc-ctrl .tvc-pp { width: 70px; height: 70px; background: var(--red); box-shadow: 0 8px 24px rgba(225,6,0,.4); }
+.tvc-ctrl .tvc-pp svg { width: 32px; height: 32px; }
+.tvc-vol { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.tvc-vol button { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.tvc-pad { display: grid; grid-template-columns: repeat(3, 60px); gap: 10px; justify-content: center; padding: 12px 0; }
+.tvc-pad button { width: 60px; height: 60px; border-radius: 16px; }
+.tvc-pad .tvc-ok { background: #2a2a2a; border: 1.5px solid rgba(225,6,0,.6); font-size: 16px; }
+.tvc-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; border-top: 1px solid #222; padding-top: 12px; }
+.tvc-mini { position: fixed; left: 10px; right: 10px; bottom: calc(var(--tabbar-h, 0px) + 10px + env(safe-area-inset-bottom)); z-index: 900; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(18,18,18,.96); border: 1.5px solid rgba(225,6,0,.55); box-shadow: 0 12px 36px rgba(0,0,0,.6); cursor: pointer; overflow: hidden; animation: insUp .35s var(--ease) both; }
+@media (min-width: 900px) { .tvc-mini { left: auto; width: 380px; right: 20px; bottom: 20px; } }
+.tvc-mini-ic svg { width: 24px; height: 24px; color: var(--red-2); }
+.tvc-mini-t { flex: 1; min-width: 0; }
+.tvc-mini-t b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvc-mini-t small { color: #aaa; font-size: 12px; }
+.tvc-mini-pp { border: 0; width: 42px; height: 42px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.tvc-mini-pp svg { width: 22px; height: 22px; }
+.tvc-mini i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--red); }

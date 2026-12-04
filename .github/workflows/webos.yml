@@ -1,0 +1,40 @@
+name: CATFLIX LG webOS uygulaması (.ipk)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tv-app/**', '.github/workflows/webos.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: webos
+  cancel-in-progress: true
+
+jobs:
+  ipk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: webOS CLI kur
+        run: npm install -g @webos-tools/cli
+      - name: Paketle
+        run: |
+          mkdir -p out
+          ares-package tv-app -o out
+          mv out/*.ipk out/CATFLIX-webOS.ipk
+          ls -la out
+      - name: Yayınla (Releases → "webos")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete webos --yes --cleanup-tag || true
+          gh release create webos out/CATFLIX-webOS.ipk \
+            --title "CATFLIX LG webOS TV uygulaması" \
+            --notes "LG webOS TV için CATFLIX. Geliştirici Modu ile kurulur; adımlar: docs/LG-TV.md" \
+            --latest=false

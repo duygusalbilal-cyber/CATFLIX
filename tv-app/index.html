@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>CATFLIX</title>
+<style>html,body{margin:0;height:100%;background:#000;color:#ddd;font-family:Arial,sans-serif}#m{position:absolute;top:50%;left:0;right:0;text-align:center;transform:translateY(-50%);font-size:28px}</style></head>
+<body><div id="m">CATFLIX açılıyor…</div>
+<script>
+/* CATFLIX webOS uygulaması: telefonun gönderdiği kodla CATFLIX TV alıcısını açar. */
+(function () {
+  var SITE = 'https://duygusalbilal-cyber.github.io/CATFLIX/tv.html';
+  var p = {};
+  try { var sys = window.webOSSystem || window.PalmSystem; p = JSON.parse((sys && sys.launchParams) || '{}') || {}; } catch (e) {}
+  function go() { location.replace(SITE + (p.kod && /^\d{6}$/.test(p.kod) ? '#kod=' + p.kod : '')); }
+  if (navigator.onLine === false) {
+    document.getElementById('m').innerHTML = 'İnternet bağlantısı yok.<br><small>Bağlantı gelince CATFLIX açılacak.</small>';
+    window.addEventListener('online', go);
+  } else go();
+})();
+</script>
+</body></html>

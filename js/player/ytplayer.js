@@ -8,6 +8,8 @@ import { playIntro, introPrefs } from '../ui/intro.js';
  * list: tek video yerine tüm oynatma listesini oynatmak için (yedek mod)
  */
 export function openYouTube(opts) {
+  // TV'ye bağlıysa oynatma TV'de yapılır, telefon kumanda olur (js/ui/tvcast.js)
+  if (!opts.noCast && window.__catflixCast?.active()) return window.__catflixCast.youtube(opts);
   let cur = opts.id;
   const queue = opts.queue || [];
   const root = html(`<div class="player yt-player" tabindex="-1">

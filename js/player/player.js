@@ -48,6 +48,8 @@ const SUB_STYLE = 'catflix.subStyle';
  * })
  */
 export function openPlayer(opts) {
+  // TV'ye bağlıysa internet yayınları TV'de açılır (yerel dosyalar telefonda oynar)
+  if (!opts.noCast && window.__catflixCast?.active()) { const r = window.__catflixCast.hls(opts); if (r) return r; }
   const { title = '', prefs = {} } = opts;
   let live = opts.live === true;
   const sources = [opts.src, ...(opts.alternates || [])].filter((s) => s?.url);

@@ -77,6 +77,9 @@ Kullanıcılar ayrıca **Hesabım → Kendi videonu oynat** ile cihazlarındaki 
 ## Canlı TV (M3U)
 **Canlı TV → M3U Listesi Ekle**: bağlantı, `.m3u` dosyası veya metin olarak liste ekleyin. Kanallar `group-title` bilgisine göre kategorilere ayrılır. Hazır öneri olarak herkese açık ücretsiz kanalları listeleyen [iptv-org](https://github.com/iptv-org/iptv) listeleri sunulur. Yalnızca yayın/izleme hakkı bulunan kaynakları ekleyin. `http://` ile sunulan yayınlar https sayfalarında tarayıcı tarafından engellenir; CORS izni olmayan listeler bağlantıdan çekilemez (dosya olarak yükleyebilirsiniz).
 
+## TV'ye Bağlan (LG webOS)
+Üst çubuktaki **TV'ye Bağlan** ile telefon LG TV'ye bağlanır; seçilen film/dizi/kanal TV'de oynar, telefon kumanda olur. Android uygulaması TV'yi ağda bulur (SSDP) ve LG'nin ikinci ekran protokolüyle eşleşir; iPhone/bilgisayarda TV'deki 6 haneli kodla bağlanılır. TV ekranı: `tv.html`. webOS uygulama paketi: `tv-app/` (Actions ile `.ipk` olarak derlenir). Ayrıntılar ve kurulum: [docs/LG-TV.md](docs/LG-TV.md).
+
 ## Klasör yapısı
 ```
 index.html              Ana giriş dosyası
