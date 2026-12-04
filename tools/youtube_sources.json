@@ -155,6 +155,22 @@
       ]
     },
     {
+      "id": "cartoonnetworktr",
+      "name": "Cartoon Network Türkiye",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 420,
+      "min_followers": 1000000,
+      "name_match": "cartoon",
+      "urls": [
+        "https://www.youtube.com/channel/UCehmwSZGPod7JFbHJspmxzQ/videos",
+        "https://www.youtube.com/playlist?list=UUehmwSZGPod7JFbHJspmxzQ"
+      ],
+      "desc": "Cartoon Network Türkiye'nin resmî YouTube kanalı.",
+      "exclude": "fragman|trailer|tanıtım|#shorts"
+    },
+    {
       "id": "trtcocuk",
       "name": "TRT Çocuk",
       "cat": "cocuk",
