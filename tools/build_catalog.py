@@ -31,6 +31,7 @@ LIVE_SOURCES = [
     {'id': 'dearbulut-tr', 'name': 'Türkiye TV', 'by': 'IPTV Nexus (dearbulut)', 'url': 'https://dearbulut.github.io/iptv/playlists/country/tr.m3u'},
     {'id': 'nexonic-tr', 'name': 'Nexonic Türkiye', 'by': 'Nexonic IPTV', 'url': 'https://nexonic-technologies.github.io/nexonic-iptv/playlists/countries/tr.m3u'},
     {'id': 'iptvorg-tur', 'name': 'Türkçe Kanallar', 'by': 'iptv-org', 'url': 'https://iptv-org.github.io/iptv/languages/tur.m3u'},
+    {'id': 'iptvorg-tr', 'name': 'Türkiye Kanalları', 'by': 'iptv-org', 'url': 'https://iptv-org.github.io/iptv/countries/tr.m3u'},
     # Free-TV/IPTV yalnızca ücretsiz ve yasal (FTA) kanalları listeler
     {'id': 'freetv-tr', 'name': 'Free-TV Türkiye', 'by': 'Free-TV/IPTV', 'url': 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8'},
 ]
@@ -278,6 +279,16 @@ def build_live():
             if all(s['u'] != url for s in ch['st']):
                 ch['st'].append(stream)
     genre_srcs = add_genre_channels(by_key, channels)
+    # Yalnızca Türkçe yayın yapan kanallar: dili belirtilip Türkçe olmayanlar ve Türkçe listede görünen yabancı kanallar elenir
+    def turkish(ch):
+        lang = (ch.get('lang') or '').lower()
+        if lang:
+            return 'tur' in lang or 'turkish' in lang
+        suffix = ch['id'].rsplit('.', 1)[-1].lower() if '.' in ch['id'] else 'tr'
+        return suffix not in ('fr', 'us', 'ca', 'ir', 'uk', 'gb', 'it', 'es') or re.search(r't[üu]rkiye|turkey', ch['n'], re.I)
+    before = len(channels)
+    channels[:] = [c for c in channels if turkish(c)]
+    REPORT['sources']['yabanci_elenen'] = before - len(channels)
     rank = {'online': 0, 'unknown': 1, 'blocked': 2, 'timeout': 3, 'error': 4, 'offline': 5}
     for ch in channels:
         # https yayınlar önce (GitHub Pages https olduğundan tarayıcı http yayınları engeller)
