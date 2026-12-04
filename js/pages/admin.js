@@ -8,7 +8,7 @@ import { esc, icon, html, openModal, toast, confirmDialog, debounce, uid, fmtDat
 import { emptyState } from '../ui/components.js';
 import { loadData, errorLog } from '../core/library.js';
 
-const TABS = [['dashboard', 'Genel Bakış', 'grid'], ['content', 'Film ve Diziler', 'film'], ['featured', 'Öne Çıkanlar', 'sparkle'], ['categories', 'Tür ve Kategoriler', 'list'], ['release', 'Vizyon Tarihleri', 'calendar'], ['users', 'Kullanıcılar', 'users'], ['free', 'Kaynaklar ve Hatalar', 'database'], ['live', 'Canlı TV Listeleri', 'live'], ['api', 'API Ayarları', 'key']];
+const TABS = [['dashboard', 'Genel Bakış', 'grid'], ['content', 'Film ve Diziler', 'film'], ['featured', 'Öne Çıkanlar', 'sparkle'], ['categories', 'Tür ve Kategoriler', 'list'], ['release', 'Vizyon Tarihleri', 'calendar'], ['users', 'Kullanıcılar', 'users'], ['free', 'Kaynaklar ve Hatalar', 'database'], ['api', 'API Ayarları', 'key']];
 
 export async function render(view, { tab }) {
   if (!store.user) { location.hash = '#/giris?r=%23%2Fadmin'; return; }
@@ -21,7 +21,7 @@ export async function render(view, { tab }) {
     <div class="admin-layout"><nav class="admin-nav">${TABS.map(([k, l, i]) => `<button data-t="${k}" class="${k === tab ? 'active' : ''}">${icon(i)} ${l}</button>`).join('')}</nav><section data-pane></section></div></div>`;
   view.querySelector('.admin-nav').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) location.hash = `#/admin/${b.dataset.t}`; };
   const pane = view.querySelector('[data-pane]');
-  const fn = { dashboard, content, featured, categories, release, users, live, api, free }[tab] || dashboard;
+  const fn = { dashboard, content, featured, categories, release, users, api, free }[tab] || dashboard;
   await fn(pane);
 }
 
@@ -36,7 +36,6 @@ async function dashboard(el) {
     <div class="stat"><b>${cat.filter((c) => c.type === 'custom').length}</b><span>Özel içerik</span></div>
     <div class="stat"><b>${userCount}</b><span>Kullanıcı</span></div>
     <div class="stat"><b>${(store.config.featured || []).length}</b><span>Öne çıkan</span></div>
-    <div class="stat"><b>${(store.config.playlists || []).length}</b><span>Genel M3U listesi</span></div>
   </div>
   <div class="info-card"><h3>${icon('sparkle')} Hızlı işlemler</h3><div class="filters" style="margin:0">
     <button class="btn btn-red btn-sm" data-q="tmdb">${icon('plus')} TMDB'den içerik ekle</button>
@@ -398,24 +397,6 @@ async function users(el) {
       toast('Güncellendi', 'ok'); draw(el.querySelector('[data-q]').value.toLowerCase());
     } catch (er) { toast(er.message, 'err'); }
   };
-}
-
-// ---------------- Genel canlı TV listeleri ----------------
-async function live(el) {
-  const draw = () => {
-    const pls = store.config.playlists || [];
-    el.innerHTML = `<div class="info-card"><h3>${icon('live')} Tüm kullanıcılara açık M3U listeleri</h3><p class="note" style="margin:0 0 12px">Burada eklenen listeler herkesin Canlı TV sayfasında görünür. Yalnızca yayın hakkı olan kaynakları ekleyin.</p>
-      ${pls.map((p, i) => `<div class="playlist-card"><div class="pl-info"><b>${esc(p.name)}</b><small>${esc(p.url)}</small></div><button class="icon-btn" data-rm="${i}">${icon('trash')}</button></div>`).join('') || '<p class="note">Genel liste yok.</p>'}
-      <div class="form-row" style="margin-top:12px"><input class="input" placeholder="Liste adı" data-n><input class="input" placeholder="https://…/liste.m3u" data-u></div>
-      <button class="btn btn-red btn-sm" style="margin-top:10px" data-add>${icon('plus')} Ekle</button></div>`;
-    el.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = async () => { const p = [...pls]; p.splice(+b.dataset.rm, 1); await store.saveConfig({ playlists: p }); draw(); }));
-    el.querySelector('[data-add]').onclick = async () => {
-      const n = el.querySelector('[data-n]').value.trim(), u = el.querySelector('[data-u]').value.trim();
-      if (!n || !/^https?:\/\//.test(u)) return toast('Ad ve geçerli bağlantı gerekli', 'err');
-      await store.saveConfig({ playlists: [...pls, { id: uid(), name: n, url: u }] }); toast('Liste eklendi', 'ok'); draw();
-    };
-  };
-  draw();
 }
 
 // ---------------- API ayarları (genel) ----------------
