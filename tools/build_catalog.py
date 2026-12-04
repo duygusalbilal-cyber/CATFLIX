@@ -135,6 +135,87 @@ BLOCKED_CHANNELS = re.compile(r'kurdistan|kurdsat|rudaw|\bk24\b', re.I)
 # Bunlar çoğunlukla ücretli kanalların izinsiz yeniden yayınıdır; yayınlanmaz.
 UNLICENSED_STREAM = re.compile(r'^https?://(\d{1,3}\.){3}\d{1,3}[:/]|workers\.dev|alwaysdata|resolver|\.lat/|\.xyz[:/]|playhd|androstream|vavoo|[?&]token=', re.I)
 
+# Tür kanalları: iptv-org'un herkese açık yayın listeleri (kategori bazında). Her yayın derlemede tek tek test edilir;
+# yalnızca tarayıcıda oynayabilenler (https, CORS izni, geçerli HLS) eklenir. Bölge kısıtlı / 7-24 olmayan / özel başlık
+# isteyen yayınlar ve yetişkin içerik alınmaz.
+GENRE_SOURCES = [
+    ('movies', 'Film', 120), ('sports', 'Spor', 100), ('kids', 'Çocuk', 70), ('animation', 'Animasyon', 60),
+    ('comedy', 'Komedi', 60), ('classic', 'Klasik', 50), ('series', 'Dizi', 60), ('documentary', 'Belgesel', 60),
+]
+NSFW = re.compile(r'xxx|adult|erotic|playboy|hustler|brazzers|redlight|\+18|18\+', re.I)
+SITE_ORIGIN = 'https://duygusalbilal-cyber.github.io'
+
+
+def probe_stream(url):
+    """Yayın CATFLIX'te (tarayıcıda) oynayabilir mi: https, CORS izni ve içinde parça olan geçerli HLS listesi."""
+    h = {'User-Agent': UA, 'Origin': SITE_ORIGIN, 'Referer': SITE_ORIGIN + '/'}
+    def get(u, n):
+        with urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=7) as r:
+            if r.headers.get('Access-Control-Allow-Origin', '') not in ('*', SITE_ORIGIN):
+                return None, None
+            return r.geturl(), r.read(n).decode('utf-8', 'replace')
+    try:
+        final, body = get(url, 200000)
+        if not body or '#EXTM3U' not in body[:300] or not final.startswith('https://'):
+            return False
+        if '#EXT-X-STREAM-INF' in body:
+            subs = [l.strip() for l in body.splitlines() if l.strip() and not l.startswith('#')]
+            if not subs:
+                return False
+            sub = urllib.parse.urljoin(final, subs[0])
+            if not sub.startswith('https://'):
+                return False
+            _, body = get(sub, 120000)
+            if not body:
+                return False
+        return '#EXTINF' in body
+    except Exception:
+        return False
+
+
+def add_genre_channels(by_key, channels):
+    cand, seen = [], set()
+    for cat, grp, cap in GENRE_SOURCES:
+        sid = 'iptvorg-' + cat
+        try:
+            _, items = parse_m3u(fetch(f'https://iptv-org.github.io/iptv/categories/{cat}.m3u'))
+        except Exception as e:
+            warn(f'iptv-org {cat} alınamadı: {e}')
+            continue
+        REPORT['sources'][sid] = len(items)
+        for it in items:
+            a, u = it['attrs'], it['url']
+            raw = it['name'] or a.get('tvg-name', '')
+            if not u.startswith('https://') or UNLICENSED_STREAM.search(u):
+                continue
+            if re.search(r'geo-blocked|not 24/7', raw, re.I) or 'http-referrer' in a or 'http-user-agent' in a:
+                continue
+            name = re.sub(r'\s*\((\d{3,4}p|geo-blocked|not 24/7)\)', '', raw, flags=re.I).replace('Ⓖ', '').replace('Ⓨ', '').strip()
+            if not name or NSFW.search(name) or NSFW.search(a.get('group-title', '')) or BLOCKED_CHANNELS.search(name):
+                continue
+            tvg = a.get('tvg-id', '').split('@')[0]
+            key = tvg.lower() if tvg else 'n:' + norm_name(name)
+            if key in by_key or key in seen:
+                continue
+            seen.add(key)
+            res = (re.search(r'\((\d{3,4}p)\)', raw) or [None, None])[1]
+            cand.append({'cat': cat, 'grp': grp, 'cap': cap, 'sid': sid, 'key': key, 'tvg': tvg, 'name': name, 'logo': a.get('tvg-logo', ''), 'u': u, 'r': res})
+    log(f'tür kanalları: {len(cand)} aday test ediliyor')
+    with ThreadPoolExecutor(64) as ex:
+        oks = list(ex.map(lambda c: probe_stream(c['u']), cand))
+    per = {}
+    for c, ok in zip(cand, oks):
+        if not ok or per.get(c['cat'], 0) >= c['cap']:
+            continue
+        per[c['cat']] = per.get(c['cat'], 0) + 1
+        ch = {'id': c['tvg'] or c['key'], 'n': c['name'], 'logo': c['logo'], 'g': c['grp'], 'lang': '', 'src': [c['sid']],
+              'st': [{'u': c['u'], 's': c['sid'], 'st': 'online', 'r': c['r'], 'l': None}]}
+        by_key[c['key']] = ch
+        channels.append(ch)
+    REPORT['sources']['tur_kanallari_calisan'] = per
+    log('tür kanalları eklendi:', per)
+    return [{'id': 'iptvorg-' + cat, 'name': f'{grp} kanalları', 'by': 'iptv-org', 'url': f'https://iptv-org.github.io/iptv/categories/{cat}.m3u', 'count': per.get(cat, 0)} for cat, grp, _ in GENRE_SOURCES]
+
 
 def build_live():
     health = {}
@@ -191,6 +272,7 @@ def build_live():
                 ch['logo'] = a['tvg-logo']
             if all(s['u'] != url for s in ch['st']):
                 ch['st'].append(stream)
+    genre_srcs = add_genre_channels(by_key, channels)
     rank = {'online': 0, 'unknown': 1, 'blocked': 2, 'timeout': 3, 'error': 4, 'offline': 5}
     for ch in channels:
         # https yayınlar önce (GitHub Pages https olduğundan tarayıcı http yayınları engeller)
@@ -202,7 +284,7 @@ def build_live():
         if not secure:
             ch['http'] = 1
     channels.sort(key=lambda c: (not c['ok'], c['n'].lower()))
-    write('live.json', {'generated': now_iso(), 'sources': [{k: s.get(k) for k in ('id', 'name', 'by', 'url', 'count')} for s in LIVE_SOURCES], 'channels': channels})
+    write('live.json', {'generated': now_iso(), 'sources': [{k: s.get(k) for k in ('id', 'name', 'by', 'url', 'count')} for s in LIVE_SOURCES] + genre_srcs, 'channels': channels})
     return channels, tvg_urls
 
 

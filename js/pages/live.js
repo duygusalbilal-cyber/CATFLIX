@@ -98,6 +98,8 @@ export async function render(view) {
     ['spor', 'Spor', /spor|sport|tjk|at yarışı/i, ['Spor']],
     ['cocuk', 'Çocuk ve Çizgi Film', /çocuk|cocuk|kids|minika|cartoon|spacetoon|baby|disney|zarok|yumurcak|planet ç/i, ['Çocuk', 'Animasyon']],
     ['sinema', 'Sinema ve Dizi', /sinema|cinema|film|movie|dizi|yeşilçam/i, ['Film', 'Dizi', 'Komedi', 'Klasik']],
+    ['aksiyon', 'Aksiyon ve Macera', /action|aksiyon|adventure|macera|thriller|western|kung ?fu|martial/i, []],
+    ['komedi', 'Komedi', /comedy|komedi|funny|laugh|güldür/i, ['Komedi']],
     ['haber', 'Haber', /haber|news/i, ['Haber', 'Ekonomi']],
     ['muzik', 'Müzik', /müzik|muzik|music|radyo/i, ['Müzik']],
     ['belgesel', 'Belgesel', /belgesel|documentary|nat geo/i, ['Belgesel', 'Doğa', 'Bilim', 'Kültür']],
