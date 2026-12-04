@@ -168,7 +168,80 @@
         "https://www.youtube.com/playlist?list=UUehmwSZGPod7JFbHJspmxzQ"
       ],
       "desc": "Cartoon Network Türkiye'nin resmî YouTube kanalı.",
-      "exclude": "fragman|trailer|tanıtım|#shorts"
+      "exclude": "fragman|trailer|tanıtım|#shorts",
+      "max": 3000
+    },
+    {
+      "id": "masha",
+      "name": "Maşa ile Koca Ayı",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 1000000,
+      "name_match": "ma[şs]a|masha",
+      "urls": [
+        "https://www.youtube.com/channel/UCWbaNJJJQWBOX9U9H9K52Ag/videos",
+        "https://www.youtube.com/@mashabearturkey/videos"
+      ],
+      "desc": "Maşa ile Koca Ayı'nın resmî Türkçe kanalı.",
+      "max": 2000,
+      "exclude": "fragman|trailer|#shorts"
+    },
+    {
+      "id": "oscar",
+      "name": "Oscar's Oasis",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 300000,
+      "name_match": "oscar",
+      "urls": [
+        "https://www.youtube.com/@OscarsOasisOfficial/videos",
+        "https://www.youtube.com/@oscarsoasis/videos",
+        "https://www.youtube.com/c/OscarsOasis/videos"
+      ],
+      "desc": "Oscar's Oasis'in resmî kanalı (konuşmasız çizgi film).",
+      "max": 2000,
+      "exclude": "fragman|trailer|#shorts"
+    },
+    {
+      "id": "larva",
+      "name": "Larva",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 1000000,
+      "name_match": "larva",
+      "urls": [
+        "https://www.youtube.com/@LarvaTUBA/videos",
+        "https://www.youtube.com/@larvaofficial/videos",
+        "https://www.youtube.com/c/LarvaTUBA/videos"
+      ],
+      "desc": "Larva'nın resmî kanalı (konuşmasız çizgi film).",
+      "max": 2000,
+      "exclude": "fragman|trailer|#shorts"
+    },
+    {
+      "id": "pepee",
+      "name": "Pepee",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 500000,
+      "name_match": "pepee",
+      "urls": [
+        "https://www.youtube.com/@pepee/videos",
+        "https://www.youtube.com/@Pepee/videos",
+        "https://www.youtube.com/c/Pepee/videos",
+        "https://www.youtube.com/user/pepee/videos"
+      ],
+      "desc": "Pepee'nin resmî kanalı.",
+      "max": 2000,
+      "exclude": "fragman|trailer|#shorts"
     },
     {
       "id": "trtcocuk",

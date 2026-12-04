@@ -2,7 +2,7 @@
 import { store } from '../core/store.js';
 import { hasKey } from '../core/tmdb.js';
 import { ROWS, HOME_ORDER } from '../core/rows.js';
-import { library, byGenre, kidsFilter, isKidsItem, GENRE_LABELS, STAR_ACTORS, byActor } from '../core/library.js';
+import { library, byGenre, kidsFilter, isKidsItem, GENRE_LABELS, STAR_ACTORS, byActor, cartoonShows } from '../core/library.js';
 import { esc, icon, html } from '../core/utils.js';
 import { rowEl, rowFromKey, bindCards, titleHref, requireLogin, isKids, remember, emptyState, fmtDur } from '../ui/components.js';
 
@@ -55,6 +55,7 @@ export async function render(view) {
 
   if (kids) {
     add('Çizgi Filmler', ytCat('cocuk'), { wide: true });
+    cartoonShows(ytCat('cocuk')).slice(0, 16).forEach(([name, l]) => add(name, l, { wide: true }));
     add('Aile Filmleri', byGenre(lib, 'aile'), { wide: true });
     add('Belgeseller', ytCat('belgesel-tr'), { wide: true });
     return;
@@ -80,6 +81,7 @@ export async function render(view) {
   add('Macera', byGenre(lib, 'macera'), { ...W, more: '#/filmler?tur=macera' });
   add('Türk Filmleri', ytCat('turk-film'), { ...W, more: '#/ucretsiz/turk-film', tag: 'TÜRKÇE' });
   add('Çizgi Filmler', ytCat('cocuk'), { ...W, more: '#/ucretsiz/cocuk' });
+  cartoonShows(ytCat('cocuk')).slice(0, 10).forEach(([name, l]) => add(name, l, { ...W, more: '#/ucretsiz/cocuk', tag: 'ÇİZGİ FİLM' }));
   add('Belgeseller', ytCat('belgesel-tr'), { ...W, more: '#/belgesel' });
 
   // ---------- TMDB keşif satırları (yalnızca bilgi ve fragman; anahtar tanımlıysa) ----------

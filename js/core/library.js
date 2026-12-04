@@ -86,6 +86,42 @@ export const STAR_ACTORS = [
 ];
 export function byActor(lib, re) { return lib.films.filter((f) => re.test(f.raw || '') || re.test(f.title)); }
 
+// Çizgi film bölümlerini dizilere ayırma ("Tom ve Jerry", "Ben 10" ...)
+const SHOW_SKIP = /tam b[öo]l[üu]m|derleme|saatlik|yeni b[öo]l[üu]m|masha and the bear|^@|compilation|full episode|cartoon ?network|eğlence|bir arada|youtube'da|koleksiyon/i;
+// Büyük harfli başlığı düzeltme: Türkçe kelimeler Türkçe kurala (KAYIP → Kayıp), İngilizce adlar genel kurala (ULTIMATE → Ultimate)
+const EN_WORDS_UP = new Set(['TIME', 'TITANS', 'ULTIMATE', 'ALIEN', 'CITY', 'LIMITED', 'MINI', 'KIDS', 'BIG', 'WILD', 'NINJAGO', 'FRIENDS', 'GIRLS', 'IT']);
+const lowTr = (w) => w.toLocaleLowerCase('tr'), lowEn = (w) => w.toLowerCase();
+const trTitle = (s) => {
+  const trSeg = /[ŞĞÜÖÇİ]/.test(s);
+  return s.split(/\s+/).map((w, i) => {
+    const [base, suf] = w.split(/(?=['’])/);
+    const tr = /[ŞĞÜÖÇİ]/.test(base) || (trSeg && /I/.test(base) && !EN_WORDS_UP.has(base.replace(/[^A-ZÇĞİÖŞÜ]/g, '')));
+    let low = (tr ? lowTr(base) : lowEn(base)) + (suf ? lowTr(suf) : '');
+    if (i > 0 && /^(ve|ile)$/.test(low)) return low;
+    return low.replace(/\p{L}/u, (c) => c.toLocaleUpperCase(tr ? 'tr' : 'en'));
+  }).join(' ');
+};
+export function showOf(x) {
+  const parts = (x.raw || '').split('|').map((p) => p.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim()).filter(Boolean);
+  if (x.col === 'cartoonnetworktr') {
+    const up = parts.slice(1).find((p) => !SHOW_SKIP.test(p) && p.length >= 2 && p.length <= 40 && p === p.toLocaleUpperCase('tr') && /\p{L}/u.test(p));
+    if (!up) return '';
+    return trTitle(up.replace(/\s+MAX$/, '').replace(/\b1O\b/, '10').replace(/^(YENİ|NOSTALJİK?)\s+/, '').split(':')[0].replace(/[!,]+/g, '').replace(/[‐-―]/g, ' ').trim());
+  }
+  return x.badge || '';
+}
+export function cartoonShows(items, min = 4) {
+  const m = new Map();
+  const names = new Map();
+  for (const x of items) {
+    const n = showOf(x); if (!n) continue;
+    const k = n.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '');
+    if (!m.has(k)) { m.set(k, []); names.set(k, n); }
+    m.get(k).push(x);
+  }
+  return [...m.entries()].map(([k, l]) => [names.get(k), l]).filter(([, l]) => l.length >= min).sort((a, b) => b[1].length - a[1].length);
+}
+
 export function cleanYt(s, chName = '') {
   if (!s) return '';
   let t = s.replace(/^(bir .{2,40}? (filmi|klasiği)|karşınızda .{2,80}? filmi|.{2,40}?bir film\s*[-–])\s*:?\s*/iu, '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/#\S+/g, '').trim();
