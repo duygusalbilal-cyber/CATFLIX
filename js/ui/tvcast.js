@@ -300,7 +300,7 @@ function connectHTML() {
 function gcastHTML() {
   const g = gnative(), st = C.gc.state;
   const head = '<h4>Google Cast · Tivibu, Chromecast, Google TV</h4>';
-  if (!CAST_APP_ID) return `<section class="tvc-sec">${head}<p class="tvc-note">Google Cast desteği hazırlanıyor: CATFLIX alıcısı Google'a kaydedilince burada aynı Wi-Fi'deki cihazların listelenecek.</p></section>`;
+  if (!CAST_APP_ID) return `<section class="tvc-sec"><h4>Tivibu / Android TV kutusu</h4><p class="tvc-note">Kutuda <b>Downloader</b> uygulamasını aç → sol menüden <b>Browser</b> → <code class="tvc-url">duygusalbilal-cyber.github.io/CATFLIX/tv.html</code> adresine git → ekrandaki kodu aşağıya gir. Kurulum ve ücret gerekmez.</p></section>`;
   const status = st === 'connecting' ? '<p class="tvc-status">Cihaza bağlanılıyor…</p>' : st === 'waiting' ? '<p class="tvc-status">TV\'de CATFLIX açılıyor, birkaç saniye sürebilir…</p>' : '';
   if (g) {
     const list = C.gc.devices.length ? C.gc.devices.map((d) => `<button class="tvc-dev" data-gc="${esc(d.id)}">${icon('cast')}<span><b>${esc(d.name)}</b><small>${esc(d.desc || 'Google Cast')}</small></span></button>`).join('')
