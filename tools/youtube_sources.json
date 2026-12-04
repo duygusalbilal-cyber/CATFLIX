@@ -224,6 +224,70 @@
       "exclude": "fragman|trailer|#shorts"
     },
     {
+      "id": "sirinler",
+      "name": "Şirinler",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 500000,
+      "name_match": "[şs]irin",
+      "urls": [
+        "https://www.youtube.com/@sirinler/videos"
+      ],
+      "desc": "Şirinler'in resmî Türkçe kanalı.",
+      "max": 1500,
+      "exclude": "fragman|trailer|#shorts"
+    },
+    {
+      "id": "pjmasks",
+      "name": "Pijamaskeliler",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 1000000,
+      "name_match": "pijamaskeli|pj mask",
+      "urls": [
+        "https://www.youtube.com/channel/UC-27-zuSttD6y5ODB7RJRdQ/videos"
+      ],
+      "desc": "Pijamaskeliler'in resmî Türkçe kanalı.",
+      "max": 1500,
+      "exclude": "fragman|trailer|#shorts"
+    },
+    {
+      "id": "transformers",
+      "name": "Transformers",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 80000,
+      "name_match": "transformers",
+      "urls": [
+        "https://www.youtube.com/channel/UCIA3D9AIv1U3HovkShdnoyg/videos"
+      ],
+      "desc": "Transformers'ın resmî Türkçe kanalı.",
+      "max": 1500,
+      "exclude": "fragman|trailer|#shorts"
+    },
+    {
+      "id": "homurgumur",
+      "name": "Homur ve Gumur",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "min_duration": 300,
+      "min_followers": 100000,
+      "name_match": "homur",
+      "urls": [
+        "https://www.youtube.com/channel/UCdkGZTdbcprBc0qen0iMMiQ/videos"
+      ],
+      "desc": "Homur ve Gumur'un resmî kanalı (yerli yapım).",
+      "max": 1500,
+      "exclude": "fragman|trailer|#shorts"
+    },
+    {
       "id": "trtcocuk",
       "name": "TRT Çocuk",
       "cat": "cocuk",
