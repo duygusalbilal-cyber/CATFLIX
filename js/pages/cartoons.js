@@ -1,6 +1,6 @@
 // Çizgi Filmler: her çizgi dizi (Tom ve Jerry, Ben 10, Maşa ile Koca Ayı…) kendi satırında, tüm bölümleriyle
 import { library, cartoonShows } from '../core/library.js';
-import { html } from '../core/utils.js';
+import { html, esc } from '../core/utils.js';
 import { rowEl, bindCards, emptyState } from '../ui/components.js';
 
 export async function render(view) {
@@ -14,5 +14,12 @@ export async function render(view) {
   // Önce Cartoon Network dizileri (Tom ve Jerry, Ben 10, Scooby Doo…), sonra diğer kanallar
   const shows = cartoonShows(all, 2).sort((a, b) => (b[1][0].col === 'cartoonnetworktr') - (a[1][0].col === 'cartoonnetworktr'));
   if (!shows.length) { rows.innerHTML = `<div class="page">${emptyState('kid', 'Çizgi filmler yüklenemedi', 'Sayfayı yenilemeyi dene.')}</div>`; return; }
-  shows.forEach(([name, list]) => rows.appendChild(rowEl({ title: `${name}`, note: `${list.length} bölüm`, items: list.slice(0, 150), wide: true })));
+  // Dizi seçici: dokununca o dizinin satırına gider
+  const chips = html(`<div class="chips-scroll" style="margin:4px 0 0">${shows.map(([name], i) => `<button class="chip" data-go="${i}">${esc(name)}</button>`).join('')}</div>`);
+  page.appendChild(chips);
+  const els = shows.map(([name, list]) => rows.appendChild(rowEl({ title: `${name}`, note: `${list.length} bölüm`, items: list.slice(0, 150), wide: true })));
+  chips.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    const el = els[+b.dataset.go]; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+  });
 }
