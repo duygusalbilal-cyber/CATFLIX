@@ -135,7 +135,7 @@ BLOCKED_CHANNELS = re.compile(r'kurdistan|kurdsat|rudaw|\bk24\b', re.I)
 # Bunlar çoğunlukla ücretli kanalların izinsiz yeniden yayınıdır; yayınlanmaz.
 UNLICENSED_STREAM = re.compile(r'^https?://(\d{1,3}\.){3}\d{1,3}[:/]|workers\.dev|alwaysdata|resolver|\.lat/|\.xyz[:/]|playhd|androstream|vavoo|[?&]token=', re.I)
 
-# Tür kanalları: iptv-org'un herkese açık yayın listeleri (kategori bazında). Her yayın derlemede tek tek test edilir;
+# Tür kanalları (yalnızca Türk kanalları): iptv-org'un herkese açık yayın listeleri (kategori bazında). Her yayın derlemede tek tek test edilir;
 # yalnızca tarayıcıda oynayabilenler (https, CORS izni, geçerli HLS) eklenir. Bölge kısıtlı / 7-24 olmayan / özel başlık
 # isteyen yayınlar ve yetişkin içerik alınmaz.
 GENRE_SOURCES = [
@@ -194,6 +194,9 @@ def add_genre_channels(by_key, channels):
             if not name or NSFW.search(name) or NSFW.search(a.get('group-title', '')) or BLOCKED_CHANNELS.search(name):
                 continue
             tvg = a.get('tvg-id', '').split('@')[0]
+            # Yalnızca Türk kanalları (yabancı kanallar istenmiyor)
+            if not (tvg.lower().endswith('.tr') or re.search(r'\b(tr|türk|turk)\b', a.get('tvg-country', '') + ' ' + a.get('tvg-language', ''), re.I)):
+                continue
             key = tvg.lower() if tvg else 'n:' + norm_name(name)
             if key in by_key or key in seen:
                 continue
@@ -210,7 +213,7 @@ def add_genre_channels(by_key, channels):
         if not ok or per.get(c['cat'], 0) >= c['cap']:
             continue
         per[c['cat']] = per.get(c['cat'], 0) + 1
-        ch = {'id': c['tvg'] or c['key'], 'n': c['name'], 'logo': c['logo'], 'g': c['grp'], 'lang': '', 'src': [c['sid']], 'intl': 1,
+        ch = {'id': c['tvg'] or c['key'], 'n': c['name'], 'logo': c['logo'], 'g': c['grp'], 'lang': 'tur', 'src': [c['sid']],
               'st': [{'u': c['u'], 's': c['sid'], 'st': 'online', 'r': c['r'], 'l': None}]}
         by_key[c['key']] = ch
         channels.append(ch)
