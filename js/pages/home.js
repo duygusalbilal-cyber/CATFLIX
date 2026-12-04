@@ -2,7 +2,7 @@
 import { store } from '../core/store.js';
 import { hasKey } from '../core/tmdb.js';
 import { ROWS, HOME_ORDER } from '../core/rows.js';
-import { library, byGenre, kidsFilter, isKidsItem, GENRE_LABELS } from '../core/library.js';
+import { library, byGenre, kidsFilter, isKidsItem, GENRE_LABELS, STAR_ACTORS, byActor } from '../core/library.js';
 import { esc, icon, html } from '../core/utils.js';
 import { rowEl, rowFromKey, bindCards, titleHref, requireLogin, isKids, remember, emptyState, fmtDur } from '../ui/components.js';
 
@@ -66,11 +66,12 @@ export async function render(view) {
   import('./cinema.js').then((m) => m.cinemaRows(rows, cineAnchor)).catch(() => {});
   add('Yeni Türk Filmleri', ytCat('yeni-turk'), { ...W, more: '#/ucretsiz/yeni-turk', tag: 'TÜRKÇE' });
   add('Komedi Filmleri', byGenre(lib, 'komedi'), { ...W, more: '#/filmler?tur=komedi' });
-  add('Türk Dizileri', ytCat('turk-dizi'), { ...W, more: '#/ucretsiz/turk-dizi', tag: 'TÜRKÇE' });
+  add('Türkçe Dublaj Yabancı Filmler', ytCat('dublaj'), { ...W, more: '#/ucretsiz/dublaj', tag: 'DUBLAJ' });
+  // Oyuncu satırları (başlığında oyuncu adı geçen en az 3 film varsa)
+  STAR_ACTORS.forEach(([name, re]) => { const l = byActor(lib, re); if (l.length >= 3) add(`${name} Filmleri`, l, { ...W, more: `#/filmler?q=${encodeURIComponent(name)}` }); });
   add('Aksiyon Filmleri', byGenre(lib, 'aksiyon'), { ...W, more: '#/filmler?tur=aksiyon' });
   add('Türkçe Dublaj Filmler', ytCat('dublaj'), { ...W, more: '#/ucretsiz/dublaj' });
   add('Yeşilçam Klasikleri', ytCat('yesilcam'), { ...W, more: '#/ucretsiz/yesilcam', tag: 'TÜRKÇE' });
-  add('Nostalji Dizileri', ytCat('nostalji'), { ...W, more: '#/ucretsiz/nostalji' });
   liveRow(rows, lib);
   add('Gerilim ve Polisiye', byGenre(lib, 'gerilim'), { ...W, more: '#/filmler?tur=gerilim' });
   add('Korku Filmleri', byGenre(lib, 'korku'), { ...W, more: '#/filmler?tur=korku' });

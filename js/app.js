@@ -13,7 +13,7 @@ const footer = $('#footer');
 const routes = [
   [/^\/?$/, 'home'],
   [/^\/filmler$/, 'library', () => ({ kind: 'films' })],
-  [/^\/diziler$/, 'library', () => ({ kind: 'series' })],
+  [/^\/diziler$/, 'library', () => ({ kind: 'films' })], // Diziler bölümü kaldırıldı; eski bağlantılar Filmler'e gider
   [/^\/belgesel$/, 'library', () => ({ kind: 'docs' })],
   [/^\/kesfet\/filmler$/, 'browse', () => ({ kind: 'movie' })],
   [/^\/kesfet\/diziler$/, 'browse', () => ({ kind: 'tv' })],
@@ -96,7 +96,6 @@ async function router() {
 const NAV = [
   ['#/', 'Ana Sayfa', /^\/?$/],
   ['#/filmler', 'Filmler', /^\/filmler|^\/f\//],
-  ['#/diziler', 'Diziler', /^\/diziler/],
   ['#/ucretsiz', 'Türk Yapımları', /^\/ucretsiz|^\/yt/],
   ['#/sinema', 'Sinema', /^\/sinema/],
   ['#/belgesel', 'Belgeseller', /^\/belgesel/],
@@ -133,9 +132,9 @@ function renderChrome() {
   tabbar.style.gridTemplateColumns = `repeat(${tabbar.children.length}, 1fr)`;
   footer.innerHTML = `<div class="footer-grid">
       <div><span class="brand-word"><b>CAT</b><i>FLIX</i></span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>
-      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/diziler">Diziler</a><a href="#/ucretsiz">Türk Yapımları</a><a href="#/belgesel">Belgeseller</a>${keyless ? '' : '<a href="#/vizyon">Vizyon Takvimi</a>'}<a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a><a href="#" data-install>Uygulamayı yükle</a><a href="https://github.com/duygusalbilal-cyber/CATFLIX/releases/download/android/CATFLIX.apk">Android APK</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
+      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/ucretsiz">Türk Yapımları</a><a href="#/belgesel">Belgeseller</a>${keyless ? '' : '<a href="#/vizyon">Vizyon Takvimi</a>'}<a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a><a href="#" data-install>Uygulamayı yükle</a><a href="https://github.com/duygusalbilal-cyber/CATFLIX/releases/download/android/CATFLIX.apk">Android APK</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
     </div>
-    <div class="attrib"><img class="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" onerror="this.remove()"><span>Filmler, diziler ve belgeseller: yapımcıların ve hak sahiplerinin resmî YouTube kanalları. Canlı TV: yayıncıların ücretsiz yayınları (IPTV Nexus, Nexonic IPTV, iptv-org listeleri). CATFLIX video barındırmaz. Film bilgileri için TMDB API kullanılır; TMDB tarafından onaylanmamıştır.</span></div>
+    <div class="attrib"><img class="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" onerror="this.remove()"><span>Filmler ve belgeseller: yapımcıların ve hak sahiplerinin resmî YouTube kanalları; Türkçe dublaj yabancı filmler: SinemaGo ve Yabancı Sinema kanallarının kendi yayınları. Canlı TV: yayıncıların ücretsiz yayınları (IPTV Nexus, Nexonic IPTV, iptv-org listeleri). CATFLIX video barındırmaz. Film bilgileri için TMDB API kullanılır; TMDB tarafından onaylanmamıştır.</span></div>
     <p style="margin-top:12px">© ${new Date().getFullYear()} CATFLIX · Tüm hakları saklıdır</p>`;
   bindChrome();
   updateNav((location.hash.slice(1) || '/').split('?')[0]);

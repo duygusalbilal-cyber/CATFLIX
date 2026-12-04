@@ -15,14 +15,8 @@
       "label": "Yeni Türk Filmleri"
     },
     {
-      "key": "turk-dizi",
-      "label": "Türk Dizileri"
-    },
-    {
-      "key": "nostalji",
-      "label": "Nostalji Dizileri",
-      "min_avg_views": 15000,
-      "min_eps": 3
+      "key": "dublaj",
+      "label": "Türkçe Dublaj Yabancı Filmler"
     },
     {
       "key": "cocuk",
@@ -73,7 +67,8 @@
         "cat": "turk-dizi",
         "kind": "dizi",
         "min_duration": 1500,
-        "desc": "Erler Film yapımı diziler."
+        "desc": "Erler Film yapımı diziler.",
+        "discard": true
       },
       "genres": [
         "dram"
@@ -102,7 +97,8 @@
         "cat": "turk-dizi",
         "kind": "dizi",
         "min_duration": 1800,
-        "desc": "Avşar Film yapımı diziler."
+        "desc": "Avşar Film yapımı diziler.",
+        "discard": true
       },
       "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|yakınlaştı|hikayesi|hikâyesi|gerçek oldu"
     },
@@ -125,51 +121,59 @@
       "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|turkish (horror|comedy|drama|romantic|action|family)?\\s*(movie|film)|watch turkish|classic turkish|old turkish|turkish comedy|turkish drama|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$"
     },
     {
-      "id": "avrupayakasi",
-      "name": "Avrupa Yakası",
-      "cat": "turk-dizi",
-      "kind": "dizi",
-      "min_duration": 1500,
-      "min_followers": 100000,
-      "name_match": "avrupa",
+      "id": "sinemago",
+      "name": "SinemaGo",
+      "cat": "dublaj",
+      "kind": "film",
+      "min_duration": 3600,
+      "min_followers": 1000000,
+      "name_match": "sinema\\s*go",
       "urls": [
-        "https://www.youtube.com/channel/UCgc3VJYdM_R8oKGRuXxUbKQ/videos",
-        "https://www.youtube.com/@avrupayakasi/videos",
-        "https://www.youtube.com/playlist?list=UUgc3VJYdM_R8oKGRuXxUbKQ"
+        "https://www.youtube.com/@SinemaGo/videos",
+        "https://www.youtube.com/c/SinemaGo/videos",
+        "https://www.youtube.com/@sinemago/videos"
       ],
-      "desc": "Avrupa Yakası'nın resmî kanalı.",
-      "include": "bölüm",
-      "max": 1500
+      "desc": "Türkçe dublajlı yabancı filmler; SinemaGo YouTube kanalının kendi yayını.",
+      "max": 2000,
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|fragman|trailer|kamera arkası|röportaj|\\d+\\.?\\s*bölüm",
+      "exclude_series": true
     },
     {
-      "id": "birdemettiyatro",
-      "name": "Bir Demet Tiyatro",
-      "cat": "nostalji",
-      "kind": "dizi",
-      "min_duration": 1200,
-      "min_followers": 50000,
-      "name_match": "demet",
+      "id": "yabancisinema",
+      "name": "Yabancı Sinema",
+      "cat": "dublaj",
+      "kind": "film",
+      "min_duration": 3600,
+      "min_followers": 150000,
+      "name_match": "yabanc[ıi]\\s*sinema",
       "urls": [
-        "https://www.youtube.com/channel/UCoh_nabxKDfw4xSyzJDLXkA/videos",
-        "https://www.youtube.com/playlist?list=UUoh_nabxKDfw4xSyzJDLXkA"
+        "https://www.youtube.com/channel/UCvNxKFu5Yv04TfeZxcKam7Q/videos",
+        "https://www.youtube.com/@YabanciSinema/videos"
       ],
-      "desc": "Bir Demet Tiyatro'nun resmî kanalı.",
-      "include": "bölüm"
+      "desc": "Türkçe dublajlı yabancı filmler; Yabancı Sinema YouTube kanalının kendi yayını.",
+      "max": 2000,
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|fragman|trailer|kamera arkası|röportaj|\\d+\\.?\\s*bölüm",
+      "exclude_series": true
     },
     {
-      "id": "trtnostalji",
-      "name": "TRT Nostalji",
-      "cat": "nostalji",
-      "kind": "dizi",
-      "min_duration": 1200,
-      "min_followers": 100000,
-      "name_match": "trt|nostalji",
+      "id": "gulsahfilm",
+      "name": "Gülşah Film",
+      "cat": "yesilcam",
+      "kind": "film",
+      "min_duration": 3600,
+      "min_followers": 200000,
+      "name_match": "g[üu]l[şs]ah",
       "urls": [
-        "https://www.youtube.com/channel/UCYWwhdgFmZR0uWwaS-GURyg/videos",
-        "https://www.youtube.com/playlist?list=UUYWwhdgFmZR0uWwaS-GURyg"
+        "https://www.youtube.com/@GulsahFilm/videos",
+        "https://www.youtube.com/@gulsahfilm/videos",
+        "https://www.youtube.com/c/GulsahFilm/videos",
+        "https://www.youtube.com/user/GulsahFilm/videos"
       ],
-      "desc": "TRT arşivinden en çok izlenen nostalji diziler.",
-      "max": 1500
+      "desc": "Kemal Sunal filmlerinin hak sahibi Gülşah Film'in resmî kanalı.",
+      "max": 800,
+      "genres": [
+        "komedi"
+      ]
     },
     {
       "id": "trtcocuk",
@@ -220,16 +224,6 @@
         "https://www.youtube.com/playlist?list=UUdVBWUBCuREx1Q2Ikw9R8Mw"
       ],
       "desc": "İnsana, doğaya ve hayata dair belgeseller."
-    }
-  ],
-  "move_series": [
-    {
-      "from": "erlerdizi",
-      "pattern": "yaban[cı]+\\s*damat",
-      "id": "yabancidamat",
-      "name": "Yabancı Damat",
-      "cat": "nostalji",
-      "desc": "Erler Film'in resmî kanalından Yabancı Damat, tüm bölümler."
     }
   ],
   "_aciklama_nostalji": "Nostalji kategorisinde yalnızca bölüm başına ortalama 15.000+ izlenmeye ve en az 3 bölüme sahip diziler kalır; bölümler 1'den başlayarak sıralanır."

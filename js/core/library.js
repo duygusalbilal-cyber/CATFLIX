@@ -55,7 +55,7 @@ export function mediaItem(m) {
 export function ytItem(colId, col, v) {
   return { key: `yt_${v.id}`, id: v.id, type: 'yt', col: colId, title: cleanYt(v.t, col.name), backdrop: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
     poster: '', overview: col.desc, badge: col.name, kind: col.kind, runtime: v.d || 0, genres: v.g || [], g: v.g || [], views: v.v || 0, kids: !!col.kids,
-    original: '', year: '', short: false, cat: col.cat };
+    original: '', year: '', short: false, cat: col.cat, raw: v.t || '' };
 }
 // Resmî kanalın uluslararası izleyici için İngilizce yazdığı başlıkların Türkçe özgün adları
 const TR_TITLES = {
@@ -75,6 +75,16 @@ export const isEnglishTitle = (t) => {
   const x = t.replace(/ı/g, 'i');
   return !/[çğöşüÇĞİÖŞÜâî]/.test(x) && EN_WORDS.test(x);
 };
+
+// Film başlıklarında geçen oyuncu adlarına göre oyuncu satırları ("Jason Statham Filmleri" gibi)
+export const STAR_ACTORS = [
+  ['Jason Statham', /statham/i], ['Dwayne Johnson', /dwayne\s*johnson|the\s*rock\b/i], ['Jean-Claude Van Damme', /van\s*damme/i],
+  ['Steven Seagal', /seagal/i], ['Scott Adkins', /scott\s*adkins/i], ['Sylvester Stallone', /stallone/i], ['Nicolas Cage', /nicolas\s*cage/i],
+  ['Bruce Willis', /bruce\s*willis/i], ['Liam Neeson', /liam\s*neeson/i], ['Mel Gibson', /mel\s*gibson/i], ['Jackie Chan', /jackie\s*chan/i],
+  ['Chris Hemsworth', /hemsworth/i], ['Dolph Lundgren', /lundgren/i], ['Arnold Schwarzenegger', /schwarzenegger/i], ['Keanu Reeves', /keanu/i],
+  ['Kemal Sunal', /kemal\s*sunal/i], ['Şener Şen', /şener\s*şen/i], ['Cüneyt Arkın', /cüneyt\s*ark[ıi]n/i], ['Tarık Akan', /tar[ıi]k\s*akan/i],
+];
+export function byActor(lib, re) { return lib.films.filter((f) => re.test(f.raw || '') || re.test(f.title)); }
 
 export function cleanYt(s, chName = '') {
   if (!s) return '';

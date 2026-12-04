@@ -13,7 +13,7 @@ export async function render(view, { kind }, query) {
   if (kind === 'series') return seriesPage(view, lib);
   if (kind === 'docs') return docsPage(view, lib);
 
-  const st = { tur: query.tur || '', sort: query.sirala || 'pop', q: '', src: '' };
+  const st = { tur: query.tur || '', sort: query.sirala || 'pop', q: query.q || '', src: '' };
   const counts = {};
   lib.films.forEach((f) => f.g.forEach((g) => { counts[g] = (counts[g] || 0) + 1; }));
   const genres = Object.keys(GENRE_LABELS).filter((g) => counts[g]);
@@ -25,7 +25,7 @@ export async function render(view, { kind }, query) {
       ${genres.map((g) => `<button class="chip ${st.tur === g ? 'active' : ''}" data-g="${g}">${GENRE_LABELS[g]} <small style="opacity:.6">${counts[g]}</small></button>`).join('')}
     </div>
     <div class="filters">
-      <div class="search-bar" style="flex:1;min-width:220px;margin:0">${icon('search')}<input type="search" data-q placeholder="Film adı ara…" style="height:46px;font-size:15px"></div>
+      <div class="search-bar" style="flex:1;min-width:220px;margin:0">${icon('search')}<input type="search" data-q value="${esc(st.q)}" placeholder="Film ya da oyuncu ara…" style="height:46px;font-size:15px"></div>
       <select class="select" data-sort aria-label="Sırala">${SORTS.map(([v, l]) => `<option value="${v}" ${v === st.sort ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <select class="select" data-src aria-label="Kanal"><option value="">Tüm kanallar</option>${[...new Set(lib.films.map((f) => f.badge))].map((b) => `<option>${esc(b)}</option>`).join('')}</select>
     </div>
@@ -36,7 +36,7 @@ export async function render(view, { kind }, query) {
   let list = [], shown = 0;
   const compute = () => {
     const q = st.q.toLocaleLowerCase('tr');
-    list = kidsFilter(lib.films).filter((f) => (!st.tur || f.g.includes(st.tur)) && (!st.src || f.badge === st.src) && (!q || f.title.toLocaleLowerCase('tr').includes(q)));
+    list = kidsFilter(lib.films).filter((f) => (!st.tur || f.g.includes(st.tur)) && (!st.src || f.badge === st.src) && (!q || f.title.toLocaleLowerCase('tr').includes(q) || (f.raw || '').toLocaleLowerCase('tr').includes(q)));
     const s = { pop: (a, b) => a.rank - b.rank, ad: (a, b) => a.title.localeCompare(b.title, 'tr') }[st.sort] || ((a, b) => a.rank - b.rank);
     list.sort(s);
     shown = 0; grid.innerHTML = '';

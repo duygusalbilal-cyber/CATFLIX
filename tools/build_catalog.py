@@ -536,7 +536,7 @@ def build_youtube():
             vids.append(item)
         out[col['id']] = {'name': col['name'], 'channel': uploader, 'followers': followers, 'url': url, 'cat': col['cat'], 'kind': col['kind'],
                           'kids': col.get('kids', False), 'desc': col.get('desc', ''), 'videos': vids}
-        if split and split_vids:
+        if split and split_vids and not split.get('discard'):
             out[split['id']] = {'name': split['name'], 'channel': uploader, 'followers': followers, 'url': url, 'cat': split['cat'], 'kind': split['kind'],
                                 'kids': False, 'desc': split.get('desc', ''), 'videos': split_vids}
             REPORT['sources'][f"yt:{split['id']}"] = len(split_vids)
