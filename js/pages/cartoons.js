@@ -14,5 +14,5 @@ export async function render(view) {
   // Önce Cartoon Network dizileri (Tom ve Jerry, Ben 10, Scooby Doo…), sonra diğer kanallar
   const shows = cartoonShows(all, 2).sort((a, b) => (b[1][0].col === 'cartoonnetworktr') - (a[1][0].col === 'cartoonnetworktr'));
   if (!shows.length) { rows.innerHTML = `<div class="page">${emptyState('kid', 'Çizgi filmler yüklenemedi', 'Sayfayı yenilemeyi dene.')}</div>`; return; }
-  shows.forEach(([name, list]) => rows.appendChild(rowEl({ title: `${name}`, note: `${list.length} bölüm`, items: list.slice(0, 80), wide: true })));
+  shows.forEach(([name, list]) => rows.appendChild(rowEl({ title: `${name}`, note: `${list.length} bölüm`, items: list.slice(0, 150), wide: true })));
 }
