@@ -218,6 +218,8 @@ function connectHTML() {
       <div class="tvc-row"><input class="input tvc-code" data-code inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
         <button class="btn btn-red" data-codego ${waiting ? 'disabled' : ''}>${waiting ? 'Bağlanıyor…' : 'Bağlan'}</button></div>
     </section>
+    <section class="tvc-sec"><h4>Google Cast (Chromecast, Tivibu, Google TV)</h4>
+      <p class="tvc-note">Bir filmi aç → oynatıcının üstündeki <b>yayınla</b> simgesine bas → film YouTube uygulamasında açılır → oradaki yayınla simgesinden TV'ni seç. Telefonun aynı Wi-Fi'de olmalı.</p></section>
     ${isIOS ? `<section class="tvc-sec"><h4>iPhone'da tarama neden yok?</h4><p class="tvc-note">iPhone'daki tarayıcılar güvenlik gereği yerel ağdaki cihazları tarayamaz; bu yüzden kod kullanılır. TV'n AirPlay 2 destekliyorsa (LG 2019 ve sonrası) Denetim Merkezi → <b>Ekran Yansıtma</b> ile de görüntüyü aktarabilirsin.</p></section>` : ''}
     <details class="tvc-sec tvc-more"><summary>TV'ye CATFLIX kurulumu</summary>
       <p class="tvc-note"><b>Kurulumsuz (önerilen):</b> TV'nin Web Tarayıcısı'nda yukarıdaki adresi açıp yer imlerine ekle.${n ? ' Android uygulaması bağlanınca adresi TV\'de kendisi açar.' : ''}</p>

@@ -18,6 +18,7 @@ export function openYouTube(opts) {
       <button class="pc icon-btn" data-close aria-label="Geri">${icon('back')}</button>
       <div class="p-title"><b data-t>${esc(opts.title || '')}</b><small>${esc(opts.channel || '')} · Resmî kanal</small></div>
       ${queue.length > 1 ? `<button class="pc icon-btn" data-prev aria-label="Önceki">${icon('chevL')}</button><button class="pc icon-btn" data-next aria-label="Sonraki">${icon('chevR')}</button><button class="pc icon-btn" data-eps aria-label="Liste">${icon('episodes')}</button>` : ''}
+      <a class="pc icon-btn" data-gcast href="#" target="_blank" rel="noopener" aria-label="Google Cast ile TV'de aç" title="Google Cast (Chromecast, Tivibu, Google TV): YouTube uygulamasında aç, yayınla simgesine bas">${icon('cast')}</a>
       <span class="pill desk-only" title="YouTube kaliteyi kendi oynatıcısında yönetir">Kalite: YouTube ⚙</span>
     </div>
   </div>`);
@@ -144,6 +145,12 @@ export function openYouTube(opts) {
   const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key.toLowerCase() === 'n' && queue.length > 1) go(1); };
   document.addEventListener('keydown', onKey);
   $('[data-close]').onclick = close;
+  // Google Cast: video YouTube uygulamasında kaldığı saniyeden açılır; oradaki yayınla simgesiyle Chromecast/Tivibu/Google TV'ye gider
+  $('[data-gcast]').addEventListener('click', (e) => {
+    let t = 0; try { t = Math.floor(player?.getCurrentTime?.() || 0); player?.pauseVideo?.(); } catch {}
+    e.currentTarget.href = `https://www.youtube.com/watch?v=${encodeURIComponent(cur)}${t > 5 ? `&t=${t}s` : ''}`;
+    toast('YouTube uygulamasında üstteki yayınla simgesine bas ve TV\'ni seç.', 'ok');
+  });
   $('[data-next]')?.addEventListener('click', () => go(1));
   $('[data-prev]')?.addEventListener('click', () => go(-1));
   $('[data-eps]')?.addEventListener('click', (e) => {
