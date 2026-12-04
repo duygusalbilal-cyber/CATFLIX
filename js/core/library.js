@@ -53,7 +53,7 @@ export function mediaItem(m) {
     runtime: m.r || 0, license: m.lic, source: m.src, url: m.u, genres: [], cat: m.c, kind: m.c === 'Documentaries' ? 'belgesel' : 'film' };
 }
 export function ytItem(colId, col, v) {
-  return { key: `yt_${v.id}`, id: v.id, type: 'yt', col: colId, title: cleanYt(v.t, col.name), backdrop: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+  return { key: `yt_${v.id}`, id: v.id, type: 'yt', col: colId, title: cleanYt(v.t, col.name), backdrop: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`,
     poster: '', overview: col.desc, badge: col.name, kind: col.kind, runtime: v.d || 0, genres: v.g || [], g: v.g || [], views: v.v || 0, kids: !!col.kids,
     original: '', year: '', short: false, cat: col.cat, raw: v.t || '' };
 }

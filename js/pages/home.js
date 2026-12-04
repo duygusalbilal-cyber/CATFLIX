@@ -117,7 +117,7 @@ function drawHero(hero, slides) {
   let cur = 0, timer;
   stage.innerHTML = slides.map((s, i) => {
     const isYt = s.type === 'yt';
-    const bg = isYt ? s.backdrop.replace('hqdefault', 'maxresdefault') : s.backdrop || s.posterHi || s.poster;
+    const bg = isYt ? s.backdrop.replace(/(hq|mq)default/, 'maxresdefault') : s.backdrop || s.posterHi || s.poster;
     const meta = [s.vote ? `<span class="score">${icon('star')} ${s.vote.toFixed(1)} <small style="font-weight:400;opacity:.7">TMDB</small></span>` : '', s.year ? `<span>${s.year}</span>` : '',
       `<span class="pill">${s.kind === 'dizi' || s.series ? 'Dizi' : 'Film'}</span>`, s.runtime ? `<span>${fmtDur(s.runtime)}</span>` : '',
       ...(s.genres || []).slice(0, 2).map((g) => (GENRE_LABELS[g] ? `<span>${GENRE_LABELS[g]}</span>` : '')),
