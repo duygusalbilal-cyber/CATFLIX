@@ -643,7 +643,8 @@ def build_youtube():
     add_curated_films(cfg, out)
     drop_unembeddable(out)
     curate_series(cfg, out)
-    dedupe_films(out)
+    curated_ids = {film['id'] for col in cfg['collections'] for film in col.get('curated_films', [])}
+    dedupe_films(out, curated_ids)
     write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})
 
 
@@ -710,15 +711,18 @@ def film_key(title):
     return re.sub(r'[^0-9a-zçğıöşü]', '', t)
 
 
-def dedupe_films(out):
-    """Aynı filmin tekrar yüklemelerinden en çok izleneni kalır (tüm film koleksiyonlarında)."""
+def dedupe_films(out, curated_ids=()):
+    """Önce doğrulanmış yüklemeyi, diğer durumlarda en çok izlenen kopyayı seç."""
+    def priority(video):
+        return video['id'] in curated_ids, video.get('v') or 0
+
     best = {}
     for cid, col in out.items():
         if col['kind'] != 'film':
             continue
         for v in col['videos']:
             k = film_key(v['t'])
-            if k and (k not in best or (v.get('v') or 0) > (best[k][1].get('v') or 0)):
+            if k and (k not in best or priority(v) > priority(best[k][1])):
                 best[k] = (cid, v)
     keep = {(cid, v['id']) for cid, v in best.values()}
     for cid, col in out.items():
