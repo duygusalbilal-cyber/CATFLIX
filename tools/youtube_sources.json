@@ -572,6 +572,36 @@
           ]
         }
       ]
+    },
+    {
+      "id": "yabancifilmler",
+      "name": "Yabancı Filmler",
+      "cat": "dublaj",
+      "kind": "film",
+      "kids": false,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UCaf9nKzW6qKCZBgQ78t_gMw",
+      "desc": "Yabancı Filmler kanalından seçilmiş Türkçe dublajlı tam filmler.",
+      "curated_films": [
+        {
+          "id": "VYuMJGOzXSs",
+          "t": "Ölümcül Takip | Jason Statham",
+          "d": 5459,
+          "g": [
+            "aksiyon",
+            "polisiye"
+          ]
+        },
+        {
+          "id": "1K_4jMNoJ6c",
+          "t": "Kaçış Planı",
+          "d": 7147,
+          "g": [
+            "aksiyon",
+            "gerilim"
+          ]
+        }
+      ]
     }
   ],
   "_aciklama_nostalji": "Nostalji kategorisinde yalnızca bölüm başına ortalama 15.000+ izlenmeye ve en az 3 bölüme sahip diziler kalır; bölümler 1'den başlayarak sıralanır."
