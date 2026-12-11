@@ -179,7 +179,7 @@ export function library() {
     const ytCols = yt?.collections || {};
     const ytCats = yt?.categories || [];
     const youtube = {};
-    for (const [id, c] of Object.entries(ytCols)) youtube[id] = { ...c, items: (c.videos || []).map((v) => ytItem(id, c, v)).filter((x) => !badSet.has(x.key) && !isEnglishTitle(x.title)) };
+    for (const [id, c] of Object.entries(ytCols)) youtube[id] = { ...c, items: (c.videos || []).map((v) => ytItem(id, c, v)).filter((x) => !badSet.has(x.key) && (c.subtitles === 'tr' || !isEnglishTitle(x.title))) };
     // Filmler: resmî kanallardaki tam filmler, izlenmeye göre sıralı
     const films = Object.values(youtube).filter((c) => c.kind === 'film').flatMap((c) => c.items)
       .sort((a, b) => b.views - a.views).map((x, i) => ({ ...x, rank: i, n: i }));

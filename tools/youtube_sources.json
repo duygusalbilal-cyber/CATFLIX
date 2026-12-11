@@ -19,6 +19,10 @@
       "label": "Türkçe Dublaj Yabancı Filmler"
     },
     {
+      "key": "altyazili",
+      "label": "Türkçe Altyazılı Kısa Filmler"
+    },
+    {
       "key": "cocuk",
       "label": "Çocuklar İçin"
     },
@@ -407,6 +411,47 @@
         "https://www.youtube.com/playlist?list=UUdVBWUBCuREx1Q2Ikw9R8Mw"
       ],
       "desc": "İnsana, doğaya ve hayata dair belgeseller."
+    },
+    {
+      "id": "blender",
+      "name": "Blender Foundation",
+      "cat": "altyazili",
+      "kind": "film",
+      "kids": false,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg",
+      "subtitles": "tr",
+      "desc": "Blender Foundation yapımı, Türkçe altyazı seçeneği bulunan kısa filmler.",
+      "curated_films": [
+        {
+          "id": "eRsGyueVLvQ",
+          "t": "Sintel",
+          "d": 888,
+          "g": [
+            "fantastik",
+            "macera",
+            "animasyon"
+          ]
+        },
+        {
+          "id": "R6MlUcmOul8",
+          "t": "Tears of Steel",
+          "d": 734,
+          "g": [
+            "bilimkurgu",
+            "aksiyon"
+          ]
+        },
+        {
+          "id": "Y-rmzh0PI3c",
+          "t": "Cosmos Laundromat: First Cycle",
+          "d": 731,
+          "g": [
+            "fantastik",
+            "animasyon"
+          ]
+        }
+      ]
     }
   ],
   "_aciklama_nostalji": "Nostalji kategorisinde yalnızca bölüm başına ortalama 15.000+ izlenmeye ve en az 3 bölüme sahip diziler kalır; bölümler 1'den başlayarak sıralanır."

@@ -15,7 +15,7 @@ export async function render(view, { cat }) {
   const cur = cats.find((c) => c.key === cat);
   view.innerHTML = `<div class="page" style="padding-bottom:0">
     <h1 class="page-title">${cur ? esc(cur.label) : 'Türk Yapımları'}</h1>
-    <p class="page-sub">Yeşilçam klasikleri, Türk dizileri, çizgi filmler ve belgeseller — yapımcıların ve yayıncıların resmî kanallarından, Türkçe ve ücretsiz.</p>
+    <p class="page-sub">Yapımcı ve yayıncıların resmî kanallarından ücretsiz filmler, diziler, çizgi filmler ve belgeseller. Türkçe ses ve altyazı seçenekleri koleksiyona göre değişir.</p>
     ${cats.length ? `<div class="chips-scroll" style="margin-bottom:8px"><a class="chip ${!cur ? 'active' : ''}" href="${freeHref()}">Tümü</a>${cats.map((c) => `<a class="chip ${cur?.key === c.key ? 'active' : ''}" href="${freeHref(c.key)}">${esc(c.label)}</a>`).join('')}</div>` : ''}
   </div><div data-body></div>`;
   const body = view.querySelector('[data-body]');

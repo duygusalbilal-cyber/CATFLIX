@@ -100,6 +100,7 @@ export function openYouTube(opts) {
   loadYT().then((YT) => {
     if (closed) return;
     const vars = { autoplay: withIntro ? 0 : 1, playsinline: 1, rel: 0, modestbranding: 1, hl: 'tr', cc_lang_pref: 'tr', iv_load_policy: 3, fs: 1, origin: location.origin };
+    if (opts.captionsOn) vars.cc_load_policy = 1;
     if (opts.startAt > 5) vars.start = Math.floor(opts.startAt);
     if (opts.list) { vars.listType = 'playlist'; vars.list = opts.list; }
     player = new YT.Player($('[data-yt]'), {
