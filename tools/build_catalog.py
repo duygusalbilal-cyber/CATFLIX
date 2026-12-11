@@ -640,7 +640,7 @@ def build_youtube():
             REPORT['sources'][f"yt:{split['id']}"] = len(split_vids)
         REPORT['sources'][f"yt:{col['id']}"] = len(vids)
         log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
-    add_curated_films(cfg, out)
+    add_curated_videos(cfg, out)
     drop_unembeddable(out)
     curate_series(cfg, out)
     curated_ids = {film['id'] for col in cfg['collections'] for film in col.get('curated_films', [])}
@@ -648,11 +648,11 @@ def build_youtube():
     write('youtube.json', {'generated': now_iso(), 'categories': cfg['categories'], 'collections': out})
 
 
-def add_curated_films(cfg, out):
+def add_curated_videos(cfg, out):
     # Katalog taraması dışında tek tek doğrulanan yapımcı yüklemeleri.
     # Burada birleştirilen videolar normal oEmbed kontrolünden de geçer.
     for source in cfg['collections']:
-        curated = source.get('curated_films', [])
+        curated = source.get('curated_films', []) + source.get('curated_episodes', [])
         if source.get('curated_channel'):
             out[source['id']] = {
                 'name': source['name'], 'channel': source['name'], 'followers': 0,

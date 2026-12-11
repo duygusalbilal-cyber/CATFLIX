@@ -602,6 +602,326 @@
           ]
         }
       ]
+    },
+    {
+      "id": "bluey",
+      "name": "Bluey",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UCA5kP-MwRXm0kQ1m9n230lQ",
+      "desc": "Bluey’nin resmî Türkçe kanalından tam bölümler.",
+      "curated_episodes": [
+        {
+          "id": "PXq15_xk-ss",
+          "t": "Sihirli Kuşkonmaz",
+          "d": 417
+        },
+        {
+          "id": "vS8axz1_Ks0",
+          "t": "Kaçış",
+          "d": 420
+        },
+        {
+          "id": "RxTizynlg68",
+          "t": "Yoga Topu",
+          "d": 417
+        },
+        {
+          "id": "XYTP5hAqCbo",
+          "t": "Otel",
+          "d": 417
+        },
+        {
+          "id": "ebJkq-xwOZs",
+          "t": "Kumsal",
+          "d": 417
+        },
+        {
+          "id": "9t-9NAdwEGE",
+          "t": "Tahterevalli",
+          "d": 420
+        },
+        {
+          "id": "zwqoOIc7x1g",
+          "t": "Çift Bebek Bakıcısı",
+          "d": 420
+        }
+      ]
+    },
+    {
+      "id": "peppa",
+      "name": "Peppa Pig",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UCG3xAc49khedMKudeWwWxqg",
+      "desc": "Peppa Pig Türkçe kanalından tam bölümler.",
+      "curated_episodes": [
+        {
+          "id": "Xb3p7UznAOI",
+          "t": "Baba Pig’in Yarışı",
+          "d": 313
+        },
+        {
+          "id": "0tNWxKYSVRc",
+          "t": "İtfaiye Arabası",
+          "d": 313
+        },
+        {
+          "id": "Q2-eLo5U3sc",
+          "t": "Balık Goldie",
+          "d": 313
+        },
+        {
+          "id": "rgA9vFZrsEI",
+          "t": "Yıkama",
+          "d": 313
+        },
+        {
+          "id": "0bqMuDmo8cU",
+          "t": "Richard Rabbit Oynamaya Geliyor",
+          "d": 313
+        },
+        {
+          "id": "q89DlSiYq7U",
+          "t": "Yolu Kazmak",
+          "d": 313
+        },
+        {
+          "id": "QhjUh_Jq310",
+          "t": "Pedro’nun Öksürüğü",
+          "d": 313
+        },
+        {
+          "id": "MbwAur5Abww",
+          "t": "Teddy’nin Oyun Grubu",
+          "d": 313
+        }
+      ]
+    },
+    {
+      "id": "mylittlepony",
+      "name": "My Little Pony",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UCyqeF-0XyfeEHmz6QO2PUUA",
+      "desc": "Hasbro’nun resmî Türkçe kanalından Arkadaşlık Sihirlidir tam bölümleri.",
+      "curated_episodes": [
+        {
+          "id": "HN4-ah9y-R4",
+          "t": "Toynağını İndirmek",
+          "d": 1262
+        },
+        {
+          "id": "CqoNj33TVVk",
+          "t": "Aile Takdir Günü",
+          "d": 1258
+        },
+        {
+          "id": "pLrqit5lPzo",
+          "t": "Oku ve Ağla",
+          "d": 1255
+        },
+        {
+          "id": "qOJ1T9upU44",
+          "t": "Şimdiye Kadarki En İyi Gece",
+          "d": 1293
+        },
+        {
+          "id": "cp9ub80P9dg",
+          "t": "Bebek Pastaları",
+          "d": 1255
+        },
+        {
+          "id": "tf2HcdrLBjs",
+          "t": "Utangaç Ejderha",
+          "d": 1293
+        },
+        {
+          "id": "x0NDxAJY7QE",
+          "t": "Uyumun Dönüşü — 1. Kısım",
+          "d": 1257
+        },
+        {
+          "id": "S174kMCV4rs",
+          "t": "Uyumun Dönüşü — 2. Kısım",
+          "d": 1257
+        },
+        {
+          "id": "bwxO38s7HSc",
+          "t": "Kahraman Ponyler",
+          "d": 1295
+        },
+        {
+          "id": "8BWhN_ixWsQ",
+          "t": "Başarıya Uygun",
+          "d": 1293
+        },
+        {
+          "id": "28dx_7NtHxg",
+          "t": "Yeşil Senin Rengin Değil",
+          "d": 1293
+        },
+        {
+          "id": "h8Mna3w83jY",
+          "t": "Tatlı Marka Günlükleri",
+          "d": 1293
+        },
+        {
+          "id": "8DFozkGAnX8",
+          "t": "Toynaktaki Bir Kuş",
+          "d": 1293
+        },
+        {
+          "id": "AdMxSlIB5Wg",
+          "t": "Pinkie’nin Hisleri",
+          "d": 1293
+        }
+      ]
+    },
+    {
+      "id": "thomas",
+      "name": "Thomas ve Arkadaşları",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UC_HzofEL7aSKvspJKHgUchQ",
+      "desc": "Thomas ve Arkadaşları Türkiye kanalından klasik tam bölümler.",
+      "curated_episodes": [
+        {
+          "id": "vn6PKDx5a84",
+          "t": "6. Sezon 18. Bölüm — Ortadaki Lokomotif",
+          "d": 353
+        },
+        {
+          "id": "LeoZcsOihx0",
+          "t": "6. Sezon 21. Bölüm — Tampon Tampona Dert",
+          "d": 343
+        },
+        {
+          "id": "RUlZbOGIwPs",
+          "t": "6. Sezon 22. Bölüm — Thomas, Percy ve Gıcırtı",
+          "d": 345
+        },
+        {
+          "id": "wwGBoQFJyLQ",
+          "t": "6. Sezon 23. Bölüm — Thomas ve Jet Motoru",
+          "d": 343
+        },
+        {
+          "id": "WZtZDWTLUT0",
+          "t": "6. Sezon 24. Bölüm — Sabırsız Duncan",
+          "d": 343
+        },
+        {
+          "id": "qMJEeKihyYo",
+          "t": "6. Sezon 25. Bölüm — Rusty Günü Kurtarıyor",
+          "d": 333
+        },
+        {
+          "id": "eh9W8_HsaXs",
+          "t": "7. Sezon 5. Bölüm — James ve Sodor Kraliçesi",
+          "d": 342
+        },
+        {
+          "id": "T1_SDjRwxB4",
+          "t": "7. Sezon 6. Bölüm — Bill, Ben ve Fergus",
+          "d": 337
+        },
+        {
+          "id": "cOQOffjqIz0",
+          "t": "7. Sezon 8. Bölüm — Percy Haklı Çıkıyor",
+          "d": 338
+        },
+        {
+          "id": "J5iGE3U2Xy8",
+          "t": "7. Sezon 22. Bölüm — En Şık Lokomotif",
+          "d": 343
+        },
+        {
+          "id": "p5_Sz3uupMc",
+          "t": "7. Sezon 23. Bölüm — Gordon ve Spencer",
+          "d": 344
+        }
+      ]
+    },
+    {
+      "id": "rafadantayfa",
+      "name": "Rafadan Tayfa",
+      "cat": "cocuk",
+      "kind": "cizgi",
+      "kids": true,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UCrFf5dtMe6M1XJHqbKJ4X6Q",
+      "desc": "TRT Çocuk kanalından Rafadan Tayfa tam bölümleri.",
+      "curated_episodes": [
+        {
+          "id": "HXhnOeuZZI4",
+          "t": "Bakkal Defteri",
+          "d": 896
+        },
+        {
+          "id": "FzYMgMkZNks",
+          "t": "Yazı Takımı",
+          "d": 894
+        },
+        {
+          "id": "QC6nmPnJaY0",
+          "t": "Davetiye",
+          "d": 952
+        },
+        {
+          "id": "Pot0eKg0dJY",
+          "t": "Denizler Fatihi",
+          "d": 936
+        },
+        {
+          "id": "_9pzOPU0rhA",
+          "t": "Uçan Kilim",
+          "d": 906
+        },
+        {
+          "id": "xZkELbfiQJo",
+          "t": "Lades Şampiyonu",
+          "d": 780
+        },
+        {
+          "id": "OuVgjtOH5JM",
+          "t": "Zaman Geçirgeni",
+          "d": 915
+        },
+        {
+          "id": "8hsuSyVjQa4",
+          "t": "Rafadan Ekspres",
+          "d": 874
+        },
+        {
+          "id": "EILHSyXFpsQ",
+          "t": "Diş Korkuluğu",
+          "d": 778
+        },
+        {
+          "id": "hvru87cPosU",
+          "t": "Yeşil Ayak İzi",
+          "d": 856
+        },
+        {
+          "id": "SnEOkiklaVg",
+          "t": "En Büyük Kamil",
+          "d": 822
+        },
+        {
+          "id": "vxTFkUHxdlM",
+          "t": "Malazgirt Zaferi",
+          "d": 865
+        }
+      ]
     }
   ],
   "_aciklama_nostalji": "Nostalji kategorisinde yalnızca bölüm başına ortalama 15.000+ izlenmeye ve en az 3 bölüme sahip diziler kalır; bölümler 1'den başlayarak sıralanır."
