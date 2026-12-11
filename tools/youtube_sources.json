@@ -146,6 +146,30 @@
           "g": [
             "dram"
           ]
+        },
+        {
+          "id": "WdGv4-VTCLI",
+          "t": "Talih Kuşu",
+          "d": 6299,
+          "g": [
+            "komedi"
+          ]
+        },
+        {
+          "id": "cUGivulBQSY",
+          "t": "Gırgıriye’de Büyük Seçim",
+          "d": 5519,
+          "g": [
+            "komedi"
+          ]
+        },
+        {
+          "id": "cTZM64JHztQ",
+          "t": "Zengin Mutfağı",
+          "d": 4648,
+          "g": [
+            "dram"
+          ]
         }
       ]
     },
@@ -175,7 +199,18 @@
         "desc": "Avşar Film yapımı diziler.",
         "discard": true
       },
-      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|yakınlaştı|hikayesi|hikâyesi|gerçek oldu"
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|[!?]|\\.\\.\\.|…|sahne|perde arkası|kahkaha|efsanevi yüzü|tarafını seç|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|yakınlaştı|hikayesi|hikâyesi|gerçek oldu",
+      "curated_films": [
+        {
+          "id": "DsCkMRfIUYE",
+          "t": "Aşk Bu Mu?",
+          "d": 6194,
+          "g": [
+            "romantik",
+            "komedi"
+          ]
+        }
+      ]
     },
     {
       "id": "fanatikyerli",
@@ -193,7 +228,25 @@
       "desc": "Fanatik Film'in yerli film kanalı; yayın hakları kanala ait.",
       "max": 800,
       "exclude_series": true,
-      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|turkish (horror|comedy|drama|romantic|action|family)?\\s*(movie|film)|watch turkish|classic turkish|old turkish|turkish comedy|turkish drama|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$"
+      "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|turkish (horror|comedy|drama|romantic|action|family)?\\s*(movie|film)|watch turkish|classic turkish|old turkish|turkish comedy|turkish drama|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$",
+      "curated_films": [
+        {
+          "id": "-hWp4iJ8fTM",
+          "t": "Köy Düğünü",
+          "d": 6337,
+          "g": [
+            "komedi"
+          ]
+        },
+        {
+          "id": "LEFFqrhzzRQ",
+          "t": "Üç Harfliler: Marid",
+          "d": 4489,
+          "g": [
+            "korku"
+          ]
+        }
+      ]
     },
     {
       "id": "yabancisinema",
@@ -210,7 +263,53 @@
       "desc": "Türkçe dublajlı yabancı filmler; Yabancı Sinema YouTube kanalının kendi yayını.",
       "max": 2000,
       "exclude": "fragman|trailer|teaser|#shorts|shorts|kamera arkası|sahneleri|sahnesi|sahne\\b|scenes|funniest|moments|compilation|best of|en iyiler|en komik|saat boyunca|kolaj|çıtır|klip|canlı yayın|tanıtım|reklam|röportaj|özet|anları|derleme|fun videos|world of happiness|german subtitles|english subtitles|subscriber special|holiday morning|abone özel|bir arada|sevilen filmleri|unutulmaz filmleri|filmleri$|fragman|trailer|kamera arkası|röportaj|\\d+\\.?\\s*bölüm",
-      "exclude_series": true
+      "exclude_series": true,
+      "curated_films": [
+        {
+          "id": "Df6kbvraAbg",
+          "t": "Lila ve Eve",
+          "d": 5089,
+          "g": [
+            "aksiyon",
+            "gerilim"
+          ]
+        },
+        {
+          "id": "CTtjCqJ7UaI",
+          "t": "Gizli Teşkilat",
+          "d": 4645,
+          "g": [
+            "aksiyon",
+            "polisiye"
+          ]
+        },
+        {
+          "id": "CSSRmHAi0Fs",
+          "t": "Şanslı Bela",
+          "d": 5528,
+          "g": [
+            "komedi"
+          ]
+        },
+        {
+          "id": "Iodnt8QG-_4",
+          "t": "Yanlış Kapı",
+          "d": 4885,
+          "g": [
+            "gerilim",
+            "polisiye"
+          ]
+        },
+        {
+          "id": "9GwnY0S0y74",
+          "t": "Sıfırın Altında",
+          "d": 4937,
+          "g": [
+            "korku",
+            "macera"
+          ]
+        }
+      ]
     },
     {
       "id": "gulsahfilm",
@@ -449,6 +548,27 @@
           "g": [
             "fantastik",
             "animasyon"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fanatikklasik",
+      "name": "Fanatik Klasik Film",
+      "kind": "film",
+      "cat": "yesilcam",
+      "kids": false,
+      "urls": [],
+      "curated_channel": "https://www.youtube.com/channel/UCfIf5PT-O5D6OjWMxGhF0kQ",
+      "desc": "Fanatik Klasik Film kanalından seçilen Yeşilçam yapımları.",
+      "curated_films": [
+        {
+          "id": "aJGOabJThn4",
+          "t": "Battal Gazi Destanı",
+          "d": 4665,
+          "g": [
+            "aksiyon",
+            "macera"
           ]
         }
       ]
