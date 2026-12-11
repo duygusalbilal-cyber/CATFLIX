@@ -8,6 +8,15 @@ const FB_VER = '10.12.2';
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
 const MAX_PROFILES = 5;
 
+async function withDeadline(request) {
+  let timer;
+  try {
+    return await Promise.race([request, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Bulut bağlantısı zaman aşımına uğradı.')), 8000);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
 const listeners = new Map();
 const emit = (e, d) => (listeners.get(e) || []).forEach((f) => f(d));
 
@@ -34,12 +43,13 @@ const localBackend = {
   },
   _u(u) { return { uid: u.uid, email: u.email, displayName: u.name, isAdmin: !!u.isAdmin, createdAt: u.createdAt }; },
   async register(name, email, pass) {
-    const users = L.get('users', {});
     email = email.trim().toLowerCase();
+    const passHash = await sha256(email + ':' + pass);
+    const users = L.get('users', {});
     if (Object.values(users).some((u) => u.email === email)) throw new Error('Bu e-posta ile kayıtlı bir hesap zaten var.');
     const id = makeId();
     const first = Object.keys(users).length === 0;
-    users[id] = { uid: id, email, name, passHash: await sha256(email + ':' + pass), createdAt: Date.now(), isAdmin: first, disabled: false };
+    users[id] = { uid: id, email, name, passHash, createdAt: Date.now(), isAdmin: first, disabled: false };
     L.set('users', users); L.set('session', id);
     L.set('profiles.' + id, [blankProfile(name)]);
     return this._u(users[id]);
@@ -54,14 +64,17 @@ const localBackend = {
     return this._u(u);
   },
   async logout() { L.set('session', null); },
-  async resetPassword(email, newPass) {
-    // Yerel modda e-posta gönderilemez; bu cihazdaki hesabın şifresi doğrudan yenilenir.
-    const users = L.get('users', {});
+  async resetPassword(email, newPass, currentPass) {
     email = email.trim().toLowerCase();
-    const u = Object.values(users).find((x) => x.email === email);
-    if (!u) throw new Error('Bu e-posta ile kayıtlı hesap bulunamadı.');
-    if (!newPass) return 'NEED_PASS';
-    u.passHash = await sha256(email + ':' + newPass);
+    if (typeof newPass !== 'string' || newPass.length < 6) throw new Error('Yeni şifre en az 6 karakter olmalı.');
+    if (!currentPass) throw new Error('Mevcut şifreni gir.');
+    const [oldHash, newHash] = await Promise.all([
+      sha256(email + ':' + currentPass), sha256(email + ':' + newPass),
+    ]);
+    const users = L.get('users', {});
+    const user = Object.values(users).find((u) => u.email === email);
+    if (!user || user.disabled || user.passHash !== oldHash) throw new Error('E-posta veya mevcut şifre hatalı.');
+    user.passHash = newHash;
     L.set('users', users);
     return 'OK';
   },
@@ -99,7 +112,7 @@ let fb = null; // { auth, db, st, m: modüller }
 async function loadFirebase() {
   const cfg = settings.firebase;
   const [app, auth, fs, st] = await Promise.all([import(FB('app')), import(FB('auth')), import(FB('firestore')), import(FB('storage'))]);
-  const a = app.initializeApp(cfg);
+  const a = app.getApps().length ? app.getApp() : app.initializeApp(cfg);
   fb = { app: a, auth: auth.getAuth(a), db: fs.getFirestore(a), st: st.getStorage(a), A: auth, F: fs, S: st };
   auth.setPersistence(fb.auth, auth.browserLocalPersistence).catch(() => {});
 }
@@ -123,10 +136,10 @@ const fbErr = (e) => {
 const firebaseBackend = {
   async init() {
     await loadFirebase();
-    const { A } = fb;
-    const user = await new Promise((res) => { const un = A.onAuthStateChanged(fb.auth, (u) => { un(); res(u); }); });
+    await fb.auth.authStateReady();
+    const user = fb.auth.currentUser;
     if (!user) return null;
-    try { return await this._u(user); } catch (e) { store.backendError = e.message; return null; }
+    return this._u(user);
   },
   async _u(u) {
     const { F, db } = fb;
@@ -219,33 +232,41 @@ export const store = {
   backendError: null,
   on(e, f) { if (!listeners.has(e)) listeners.set(e, []); listeners.get(e).push(f); return () => listeners.set(e, listeners.get(e).filter((x) => x !== f)); },
   emit,
-  get be() { return this.mode === 'firebase' ? firebaseBackend : localBackend; },
+  get be() {
+    if (this.backendError) throw new Error(this.backendError);
+    return this.mode === 'firebase' ? firebaseBackend : localBackend;
+  },
 
   async init() {
     this.mode = settings.firebase ? 'firebase' : 'local';
     try {
-      this.user = await this.be.init();
+      this.user = await (this.mode === 'firebase' ? withDeadline(this.be.init()) : this.be.init());
+      const catalog = Promise.all([this.loadConfig(), this.loadCatalog()]);
+      if (this.mode === 'firebase') await withDeadline(catalog);
+      else await catalog;
+      if (this.user) await this.loadProfiles();
     } catch (e) {
-      console.warn('Firebase başlatılamadı, yerel moda geçiliyor:', e);
-      this.backendError = e.message;
-      this.mode = 'local';
-      this.user = await localBackend.init();
+      if (this.mode === 'local') throw e;
+      this.backendError = 'Bulut hesabı şu anda kullanılamıyor. Bağlantıyı kontrol edip yeniden dene.';
+      this.user = null;
+      this.profiles = [];
+      this.profile = null;
     }
-    await Promise.all([this.loadConfig(), this.loadCatalog()]);
-    if (this.user) await this.loadProfiles();
     this.ready = true;
     emit('auth', this.user);
   },
 
   async loadConfig() {
-    try { this.config = (await this.be.loadConfig()) || {}; } catch { this.config = {}; }
-    settings.applyRemote({ tmdbKey: this.config.tmdbKey, omdbKey: this.config.omdbKey });
+    try {
+      const { tmdbKey, omdbKey, ...config } = (await this.be.loadConfig()) || {};
+      this.config = config;
+    } catch { this.config = {}; }
     emit('config', this.config);
   },
   async saveConfig(patch) {
-    this.config = { ...this.config, ...patch };
-    await this.be.saveConfig(this.config);
-    settings.applyRemote({ tmdbKey: this.config.tmdbKey, omdbKey: this.config.omdbKey });
+    const { tmdbKey, omdbKey, ...config } = { ...this.config, ...patch };
+    await this.be.saveConfig(config);
+    this.config = config;
     emit('config', this.config);
   },
   async loadCatalog() { try { this.catalog = (await this.be.loadCatalog()) || {}; } catch { this.catalog = {}; } emit('catalog', this.catalog); },
@@ -257,11 +278,12 @@ export const store = {
   async register(name, email, pass) { this.user = await this.be.register(name, email, pass); await this.loadProfiles(); emit('auth', this.user); return this.user; },
   async login(email, pass) { this.user = await this.be.login(email, pass); await this.loadProfiles(); emit('auth', this.user); return this.user; },
   async logout() { await this.flush(); await this.be.logout(); this.user = null; this.profiles = []; this.profile = null; sessionStorage.removeItem('catflix.profile'); emit('auth', null); },
-  resetPassword(email, np) { return this.be.resetPassword(email, np); },
+  async resetPassword(email, newPass, currentPass) { return this.be.resetPassword(email, newPass, currentPass); },
 
   // ----- Profiller -----
   async loadProfiles() {
-    try { this.profiles = await this.be.loadProfiles(this.user); } catch (e) { console.warn(e); this.profiles = []; }
+    const request = this.be.loadProfiles(this.user);
+    this.profiles = await (this.mode === 'firebase' ? withDeadline(request) : request);
     if (!this.profiles.length) { const p = blankProfile(this.user.displayName || 'Profil'); await this.be.saveProfile(this.user, p); this.profiles = [p]; }
     const last = localStorage.getItem('catflix.lastProfile.' + this.user.uid);
     const chosen = sessionStorage.getItem('catflix.profile');
@@ -290,23 +312,31 @@ export const store = {
   },
   async updateProfile(id, patch) {
     const p = this.profiles.find((x) => x.id === id);
+    await this.be.saveProfile(this.user, { ...p, ...patch });
     Object.assign(p, patch);
-    await this.be.saveProfile(this.user, p);
     emit('profiles', this.profiles);
     if (this.profile?.id === id) emit('profile', this.profile);
   },
   async deleteProfile(id) {
     if (this.profiles.length <= 1) throw new Error('En az bir profil bulunmalıdır.');
+    clearTimeout(this._profileWrites.get(id));
+    this._profileWrites.delete(id);
     await this.be.deleteProfile(this.user, id);
     this.profiles = this.profiles.filter((p) => p.id !== id);
     if (this.profile?.id === id) { this.profile = null; sessionStorage.removeItem('catflix.profile'); }
     emit('profiles', this.profiles);
   },
-  _save: null,
+  _profileWrites: new Map(),
   touch() {
     if (!this.user || !this.profile) return;
-    this._save ||= debounce(() => this.be.saveProfile(this.user, this.profile).catch((e) => console.warn('Profil kaydedilemedi', e)), 800);
-    this._save();
+    const { user, profile, be } = this;
+    clearTimeout(this._profileWrites.get(profile.id));
+    this._profileWrites.set(profile.id, setTimeout(() => {
+      this._profileWrites.delete(profile.id);
+      if (this.user?.uid === user.uid && this.profiles.includes(profile)) {
+        be.saveProfile(user, profile).catch(() => {});
+      }
+    }, 800));
     emit('data', this.profile);
   },
   async flush() { if (this.user && this.profile) await this.be.saveProfile(this.user, this.profile).catch(() => {}); },

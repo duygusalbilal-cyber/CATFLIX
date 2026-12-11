@@ -1,17 +1,21 @@
 // Resmî YouTube kanallarından içerik izleme (#/yt/:koleksiyon/:video)
 import { store } from '../core/store.js';
-import { library, markBad } from '../core/library.js';
+import { library, markBad, kidsFilter } from '../core/library.js';
 import { openYouTube } from '../player/ytplayer.js';
 import { emptyState } from '../ui/components.js';
 
 export async function render(view, { col: colId, vid }) {
   const lib = await library();
-  const col = lib.youtube[colId];
-  if (!col || !col.items.length) { view.innerHTML = `<div class="page" style="padding-top:110px">${emptyState('film', 'İçerik bulunamadı', 'Bu koleksiyon güncelleniyor ya da kaldırılmış olabilir.', '<a class="btn btn-outline btn-sm" href="#/ucretsiz" style="margin-top:12px">Türk Yapımları</a>')}</div>`; return; }
+  const col = Object.prototype.hasOwnProperty.call(lib.youtube, colId) ? lib.youtube[colId] : null;
+  const items = kidsFilter(col?.items || []);
+  const selected = vid === 'liste' ? items[0] : items.find((item) => item.id === vid);
+  if (!selected) {
+    view.innerHTML = `<div class="page" style="padding-top:110px">${emptyState('film', 'İçerik kullanılamıyor', 'Bu video katalogda veya etkin profilde bulunmuyor.', '<a class="btn btn-outline btn-sm" href="#/ucretsiz">Türk Yapımları</a>')}</div>`;
+    return;
+  }
   view.innerHTML = '<div style="height:100vh;background:#000"></div>';
-  const first = vid === 'liste' ? col.items[0].id : vid;
-  const queue = col.items.map((x) => ({ id: x.id, title: x.title }));
-  if (!queue.some((q) => q.id === first)) queue.unshift({ id: first, title: '' });
+  const first = selected.id;
+  const queue = items.map((x) => ({ id: x.id, title: x.title }));
   const remember = (id) => { const it = col.items.find((x) => x.id === id); if (it) store.addHistory(it); };
   remember(first);
   const prog = store.getProgress(`yt_${first}`);

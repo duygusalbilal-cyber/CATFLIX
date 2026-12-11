@@ -7,17 +7,16 @@ import { esc, icon, toast } from '../core/utils.js';
 export async function render(view) {
   const s = settings.raw;
   const fbc = settings.firebase;
-  const remoteKey = !!store.config.tmdbKey;
   view.innerHTML = `<div class="page"><div class="setup">
     <h1 class="page-title">Kurulum ve Ayarlar</h1>
-    <p class="page-sub">CATFLIX'in film bilgileri, kullanıcı hesapları ve yayın özellikleri buradan bağlanır. API anahtarları GitHub koduna yazılmaz; yalnızca bu tarayıcıda${store.user?.isAdmin ? ' veya yönetici panelinden tüm kullanıcılar için Firestore\'da' : ''} saklanır.</p>
+    <p class="page-sub">CATFLIX'in film bilgileri, kullanıcı hesapları ve yayın özellikleri buradan bağlanır. Tarayıcıda kullanıma izin verilen kişisel anahtarlar bu tarayıcıda saklanır. Sunucuya özel anahtarları GitHub Actions sırlarında tutun.</p>
 
     <div class="info-card">
       <h3>${icon('film')} 1. TMDB film ve dizi verisi ${settings.tmdbKey ? '<span class="pill green">Bağlı</span>' : '<span class="pill red">Gerekli</span>'}</h3>
       <ol class="steps">
         <li><a class="link" href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> üzerinde ücretsiz hesap açın.</li>
         <li>Hesap Ayarları → <b>API</b> bölümünden "API Anahtarı (v3)" ya da "API Okuma Erişim Jetonu" alın.</li>
-        <li>Anahtarı aşağıya yapıştırıp kaydedin. ${remoteKey ? '<br><span class="pill green">Yönetici tarafından genel anahtar tanımlı — kendi anahtarınızı girmeniz gerekmez.</span>' : ''}</li>
+        <li>Anahtarı aşağıya yapıştırıp kaydedin.</li>
       </ol>
       <div class="field"><label>TMDB API anahtarı veya okuma jetonu</label><input class="input" data-tmdb type="password" autocomplete="off" placeholder="ör. 8f3c…" value="${esc(s.tmdbKey || '')}"></div>
       <div class="filters"><button class="btn btn-red btn-sm" data-save-tmdb>${icon('check')} Kaydet ve doğrula</button>${s.tmdbKey ? '<button class="btn btn-outline btn-sm" data-clear-tmdb>Anahtarı sil</button>' : ''}<button class="btn btn-outline btn-sm" data-show>${icon('eye')} Göster</button></div>

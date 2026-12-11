@@ -114,7 +114,7 @@ export function openPlayer(opts) {
   };
   function fail(reason, detail) {
     clearTimers();
-    logError('player', `${title}: ${reason}`, sources[srcIdx]?.url);
+    logError('player', reason);
     if (srcIdx < sources.length - 1) {
       srcIdx++;
       toast(`Yayın açılamadı, yedek kaynağa geçiliyor (${srcIdx + 1}/${sources.length})`);
@@ -173,7 +173,6 @@ export function openPlayer(opts) {
     v.src = src.url;
     v.addEventListener('loadedmetadata', () => {
       if (opts.live === 'auto') setLive(!isFinite(v.duration));
-      if (!live && isFinite(v.duration) && v.duration > 0 && v.duration < 60 && !src.short) { fail('Hatalı kaynak', 'Bu video 1 dakikadan kısa görünüyor; kaynak bozuk ya da eksik olabilir.'); return; }
       applyPrefs(); if (startAt && startAt < v.duration - 10) v.currentTime = startAt; play();
     }, { once: true });
     v.load();
@@ -226,7 +225,7 @@ export function openPlayer(opts) {
         const t = document.createElement('track');
         t.kind = 'subtitles'; t.label = s.label || langName(s.lang); t.srclang = s.lang || 'und';
         t.src = await subtitleUrl(s); v.appendChild(t);
-      } catch (e) { logError('subtitle', e.message, s.url); }
+      } catch (e) { logError('subtitle', 'Altyazı yüklenemedi.'); }
     }
   }
   function buildSubs() {

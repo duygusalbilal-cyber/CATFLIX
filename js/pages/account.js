@@ -15,7 +15,7 @@ export async function render(view) {
       <dt>Rol</dt><dd>${u.isAdmin ? '<span class="pill red">Yönetici</span>' : 'Üye'}</dd>
       <dt>Profiller</dt><dd>${store.profiles.length} / 5</dd>
     </dl>
-    <div class="filters" style="margin:16px 0 0"><a class="btn btn-outline btn-sm" href="#/profiller/yonet">${icon('users')} Profilleri yönet</a><a class="btn btn-outline btn-sm" href="#/sifre">${icon('key')} Şifre değiştir / sıfırla</a>${u.isAdmin ? `<a class="btn btn-red btn-sm" href="#/admin">${icon('shield')} Yönetim paneli</a>` : ''}<button class="btn btn-danger btn-sm" data-logout>${icon('logout')} Çıkış yap</button></div></div>
+    <div class="filters" style="margin:16px 0 0"><a class="btn btn-outline btn-sm" href="#/profiller/yonet">${icon('users')} Profilleri yönet</a><a class="btn btn-outline btn-sm" href="#/sifre">${icon('key')} Şifre değiştir / sıfırla</a>${u.isAdmin ? `<a class="btn btn-red btn-sm" href="#/admin">${icon('shield')} Yönetim paneli</a>` : ''}<button class="btn btn-outline btn-sm" data-export>Verilerimi indir</button><button class="btn btn-danger btn-sm" data-logout>${icon('logout')} Çıkış yap</button></div></div>
     ${p ? `<div class="info-card"><h3><img class="avatar" src="${esc(avatarSrc(p.avatar))}" alt=""> ${esc(p.name)} profili ${p.kids ? '<span class="pill blue">Çocuk</span>' : ''}</h3><dl class="kv">
       <dt>İzleme listesi</dt><dd>${p.watchlist.length} içerik</dd>
       <dt>Favoriler</dt><dd>${p.favorites.length} içerik</dd>
@@ -31,6 +31,15 @@ export async function render(view) {
       <p style="margin-top:12px"><button class="btn btn-outline btn-sm" data-introtest>${icon('play')} Şimdi izle</button></p></div>
     <div class="info-card"><h3>${icon('upload')} Kendi videonu oynat</h3><p class="note" style="margin:0 0 12px">Cihazındaki bir videoyu veya izleme hakkına sahip olduğun bir yayın bağlantısını CATFLIX oynatıcısıyla aç.</p><a class="btn btn-outline btn-sm" href="#/izle/yerel">${icon('play')} Oynatıcıyı aç</a></div>
   </div></div>`;
+  view.querySelector('[data-export]').onclick = () => {
+    const data = { exportedAt: new Date().toISOString(), account: { uid: u.uid, email: u.email, displayName: u.displayName }, profiles: store.profiles };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'catflix-verilerim.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   view.querySelector('[data-install]').onclick = () => import('../ui/install.js').then((m) => m.showInstall(true));
   view.querySelector('[data-intro]').onchange = (e) => { introPrefs.set({ on: e.target.checked }); toast(e.target.checked ? 'Jenerik açıldı' : 'Jenerik kapatıldı', 'ok'); };
   view.querySelector('[data-introsnd]').onchange = (e) => introPrefs.set({ sound: e.target.checked });

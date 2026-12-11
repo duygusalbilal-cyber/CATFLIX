@@ -816,8 +816,7 @@ def build_cinema(key):
             try:
                 res = tmdb_get(key, path, page=pg, **params)
             except Exception as e:
-                warn(f'TMDB {sec} alınamadı: {e}')
-                break
+                raise RuntimeError(f'TMDB {sec} alınamadı ({type(e).__name__})') from None
             for r in res.get('results', []):
                 k = kind or r.get('media_type')
                 if k not in ('movie', 'tv') or not r.get('poster_path') or r.get('adult'):
@@ -838,7 +837,7 @@ def build_cinema(key):
         try:
             res = tmdb_get(key, '/search/movie', query=q, include_adult='false')
         except Exception as e:
-            warn(f'TMDB çizgi film araması ({q}) alınamadı: {e}')
+            warn(f'TMDB çizgi film araması ({q}) alınamadı ({type(e).__name__})')
             continue
         hits = [r for r in res.get('results', []) if 16 in (r.get('genre_ids') or []) and r.get('poster_path') and not r.get('adult')
                 and (r.get('release_date') or '9999') <= str(today)]

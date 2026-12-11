@@ -11,6 +11,8 @@ export async function render(view, { kind, id, ep, season }) {
   const back = () => { if (!leaving) { if (history.length > 1) history.back(); else location.hash = '#/'; } };
   const notFound = (t) => { view.innerHTML = `<div class="page" style="padding-top:110px">${emptyState('film', t, 'İçerik kaldırılmış ya da artık erişilemiyor olabilir.', '<a class="btn btn-outline btn-sm" href="#/" style="margin-top:12px">Ana sayfa</a>')}</div>`; };
 
+  if (store.profile?.kids) return notFound('Bu içerik çocuk profilinde kullanılamıyor');
+
   if (kind === 'live') {
     const ch = lib.live.find((c) => c.id === id);
     if (!ch) return notFound('Kanal bulunamadı');

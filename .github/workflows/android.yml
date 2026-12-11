@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   apk:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -30,8 +31,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ ${#ANDROID_KEY_PASSWORD} -lt 8 ]; then
-            # Açık anahtarla imzalanmış eski sürüm indirilmesin
-            gh release delete android --yes --cleanup-tag || true
             echo "::error::GitHub'da ANDROID_KEY_PASSWORD gizli anahtarı yok ya da 8 karakterden kısa. Settings → Secrets and variables → Actions bölümünden ekleyin."
             exit 1
           fi

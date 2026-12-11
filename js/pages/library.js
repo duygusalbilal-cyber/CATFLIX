@@ -35,6 +35,7 @@ export async function render(view, { kind }, query) {
   const grid = view.querySelector('[data-grid]');
   let list = [], shown = 0;
   const compute = () => {
+    if (!grid.isConnected) return;
     const q = st.q.toLocaleLowerCase('tr');
     list = kidsFilter(lib.films).filter((f) => (!st.tur || f.g.includes(st.tur)) && (!st.src || f.badge === st.src) && (!q || f.title.toLocaleLowerCase('tr').includes(q) || (f.raw || '').toLocaleLowerCase('tr').includes(q)));
     const s = { pop: (a, b) => a.rank - b.rank, ad: (a, b) => a.title.localeCompare(b.title, 'tr') }[st.sort] || ((a, b) => a.rank - b.rank);
@@ -57,7 +58,7 @@ export async function render(view, { kind }, query) {
 }
 
 function seriesPage(view, lib) {
-  const cols = Object.entries(lib.youtube).filter(([, c]) => c.kind === 'dizi' && c.items.length).sort((a, b) => (b[1].pop || 0) - (a[1].pop || 0));
+  const cols = Object.entries(lib.youtube).map(([id, c]) => [id, { ...c, items: kidsFilter(c.items) }]).filter(([, c]) => c.kind === 'dizi' && c.items.length).sort((a, b) => (b[1].pop || 0) - (a[1].pop || 0));
   view.innerHTML = `<div class="page">
     <h1 class="page-title">Diziler</h1>
     <p class="page-sub">Türk dizileri — yapımcıların resmî kanallarından, bölüm bölüm ve ücretsiz.</p>
@@ -65,23 +66,17 @@ function seriesPage(view, lib) {
       <a class="row-more" href="#/yt/${esc(id)}/liste">${icon('play').replace('<svg', '<svg style="width:14px;height:14px"')} Baştan oynat</a></div>
       <div class="grid wide" style="margin-top:12px">${gridHTML(c.items.slice(0, 12), { wide: true })}</div>
       ${c.items.length > 12 ? `<p style="margin-top:10px"><a class="link" href="#/ucretsiz/${esc(c.cat)}">Tüm bölümler (${c.items.length})</a></p>` : ''}</section>`).join('')
-      : emptyState('tv', 'Dizi bulunamadı', 'Katalog güncelleniyor olabilir.')}
+      : emptyState('tv', 'Dizi bulunamadı', 'Yayınlanabilir bir bölüm eklendiğinde burada görünür.', '<a class="btn btn-outline btn-sm" href="#/sinema?tur=tv">Dizi bilgileri ve fragmanlar</a>')}
   </div>`;
   lazy(view);
 }
 
 function docsPage(view, lib) {
-  const yt = Object.values(lib.youtube).filter((c) => c.kind === 'belgesel').flatMap((c) => c.items);
-  const docs = lib.medias.filter((m) => m.cat === 'Documentaries');
-  const films = lib.medias.filter((m) => m.cat !== 'Documentaries');
+  const yt = kidsFilter(Object.values(lib.youtube).filter((c) => c.kind === 'belgesel').flatMap((c) => c.items));
   view.innerHTML = `<div class="page">
     <h1 class="page-title">Belgeseller</h1>
     <p class="page-sub">Türkçe belgeseller, yayıncıların resmî kanallarından.</p>
-    ${yt.length ? `<h2 class="section-title">Türkçe Belgeseller</h2><div class="grid wide">${gridHTML(yt.slice(0, 120), { wide: true })}</div>` : ''}
-    ${docs.length ? `<h2 class="section-title">Arşiv Belgeselleri <span class="note">(${docs.length})</span></h2><div class="grid wide" data-docs></div>` : ''}
-    ${films.length ? `<h2 class="section-title">Açık Medya — Kısa ve Orta Metraj <span class="note">(${films.length})</span></h2><div class="grid wide">${gridHTML(films.slice(0, 60), { wide: true })}</div>` : ''}
+    ${yt.length ? `<div class="grid wide">${gridHTML(yt.slice(0, 120), { wide: true })}</div>` : emptyState('film', 'Belgesel bulunamadı', 'Katalog güncelleniyor olabilir.')}
   </div>`;
-  const d = view.querySelector('[data-docs]');
-  if (d) d.innerHTML = gridHTML(docs.slice(0, 120), { wide: true });
   lazy(view);
 }

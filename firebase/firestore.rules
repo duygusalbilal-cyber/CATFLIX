@@ -4,16 +4,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isAdmin() { return signedIn() && notDisabled() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function notDisabled() {
       return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
         || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.disabled != true;
     }
 
-    // Site ayarları (öne çıkanlar, kategoriler, genel M3U listeleri, genel API anahtarları)
+    // Eski belgelerden anahtarlar Firebase Console üzerinden kaldırılmalıdır.
     match /config/{doc} {
-      allow read: if true;
-      allow write: if isAdmin();
+      function hasCredentials(data) {
+        return data.keys().hasAny(['tmdbKey', 'omdbKey']);
+      }
+      allow read: if !hasCredentials(resource.data);
+      allow create, update: if isAdmin() && !hasCredentials(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     // Katalog: lisanslı yayın kaynakları, özel içerikler, vizyon tarihi düzeltmeleri
@@ -36,7 +40,6 @@ service cloud.firestore {
 
       match /profiles/{pid} {
         allow read, write: if signedIn() && request.auth.uid == uid && notDisabled();
-        allow read: if isAdmin();
       }
     }
 
