@@ -72,6 +72,77 @@
       },
       "genres": [
         "dram"
+      ],
+      "curated_films": [
+        {
+          "id": "_dD3SAnHJ74",
+          "t": "Bitirim Kardeşler",
+          "d": 4832,
+          "g": [
+            "komedi",
+            "macera"
+          ]
+        },
+        {
+          "id": "TwjRBJ7wB68",
+          "t": "Bitirimler Sosyetede",
+          "d": 4957,
+          "g": [
+            "komedi",
+            "macera"
+          ]
+        },
+        {
+          "id": "G3vV_XZvrKY",
+          "t": "Yarınsız Adam",
+          "d": 5221,
+          "g": [
+            "aksiyon",
+            "dram"
+          ]
+        },
+        {
+          "id": "d7r8Nx6cRNU",
+          "t": "Kanlı Para",
+          "d": 4275,
+          "g": [
+            "aksiyon",
+            "polisiye"
+          ]
+        },
+        {
+          "id": "dA3o88RILBA",
+          "t": "Yumurcak Veda",
+          "d": 4769,
+          "g": [
+            "dram"
+          ]
+        },
+        {
+          "id": "RTgcY369PJU",
+          "t": "Karılar Koğuşu",
+          "d": 8591,
+          "g": [
+            "dram"
+          ]
+        },
+        {
+          "id": "qTIWX80tQQM",
+          "t": "Ringo Kazım",
+          "d": 4510,
+          "g": [
+            "komedi",
+            "macera"
+          ]
+        },
+        {
+          "id": "FY1OuAMka1E",
+          "t": "Hancı: Sadri Alışık ve Mine Mutlu",
+          "d": 5208,
+          "g": [
+            "dram"
+          ]
+        }
       ]
     },
     {
