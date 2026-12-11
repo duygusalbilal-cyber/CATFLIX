@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -32,6 +33,8 @@ jobs:
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
         run: python tools/build_catalog.py
+      - name: Kataloğu doğrula
+        run: python tools/validate_catalog.py
       - name: Değişiklikleri kaydet
         run: |
           git config user.name "catflix-katalog"
@@ -39,5 +42,4 @@ jobs:
           git add data
           if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
           git commit -m "Katalog güncellendi"
-          git pull --rebase -X ours origin main || true
-          git push
+          git push origin HEAD:refs/heads/main

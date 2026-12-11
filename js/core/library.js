@@ -186,7 +186,8 @@ export function library() {
     films.forEach((f) => { youtube[f.col].items[youtube[f.col].items.findIndex((x) => x.key === f.key)] = f; });
     const byKey = new Map();
     Object.values(youtube).flatMap((c) => c.items).forEach((x) => byKey.set(x.key, x));
-    return { films, series: [], medias: [], youtube, ytCats, live: (live?.channels || []).filter((c) => !/kurdistan|kurdsat|rudaw|\bk24\b/i.test(`${c.n} ${c.id}`)), liveSources: live?.sources || [], byKey,
+    const series = Object.values(youtube).filter((c) => c.kind === 'dizi').flatMap((c) => c.items);
+    return { films, series, youtube, ytCats, live: (live?.channels || []).filter((c) => !/kurdistan|kurdsat|rudaw|\bk24\b/i.test(`${c.n} ${c.id}`)), liveSources: live?.sources || [], byKey,
       generated: { yt: yt?.generated, live: live?.generated } };
   });
   return libP;
@@ -209,5 +210,5 @@ export function logError(scope, message, extra = '') {
 }
 export const errorLog = () => { try { return JSON.parse(localStorage.getItem('catflix.errlog') || '[]'); } catch { return []; } };
 
-export const isKidsItem = (x) => x.kids || x.g?.[0] === 'animasyon' || x.kind === 'cizgi';
+export const isKidsItem = (x) => x.kids === true || x.kidsSafe === true;
 export const kidsFilter = (items) => (store.profile?.kids ? items.filter(isKidsItem) : items);

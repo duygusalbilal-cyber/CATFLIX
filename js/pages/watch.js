@@ -7,6 +7,10 @@ import { esc, icon, toast } from '../core/utils.js';
 import { emptyState } from '../ui/components.js';
 
 export async function render(view, params) {
+  if (store.profile?.kids && (params.type === 'local' || !store.catalogEntry(params.type + '_' + params.id)?.kidsSafe)) {
+    view.innerHTML = '<div class="page"><p>Bu içerik çocuk profilinde kullanılamıyor.</p><a href="#/cizgi-film">Çizgi filmlere dön</a></div>';
+    return;
+  }
   if (params.type === 'local') return localPicker(view);
   const { type, id } = params;
   const key = `${type}_${id}`;

@@ -14,28 +14,27 @@ CATFLIX; filmler, diziler, Türk yapımları, vizyon takvimi ve canlı TV (M3U) 
 
 ## Özellikler
 - **İzlenebilir katalog (API anahtarı gerekmez):**
-  - **Filmler ve diziler:** Internet Archive'daki kamu malı / Creative Commons lisanslı ~2.500 film ve ~170 dizi (IPTV Nexus kataloğu). Afiş, yıl, süre, tür, açıklama, lisans ve kaynak bağlantısıyla birlikte; diziler sezon/bölüm düzeninde.
+  - **Filmler ve diziler:** Yapımcı ve yayıncıların YouTube koleksiyonlarından tam filmler ve dizi bölümleri.
   - **Türk yapımları:** Yeşilçam, Türk dizileri, nostalji, çizgi film ve belgeseller hak sahiplerinin **resmî YouTube kanallarından** gelir. Kanal adı ve abone sayısı doğrulanır, kısa klip ve fragmanlar süre filtresiyle elenir.
-  - **Belgeseller:** Açık lisanslı arşiv belgeselleri (Nexonic açık medya listesi).
+  - **Belgeseller:** Katalogdaki yayıncı belgesel koleksiyonları.
   - **Canlı TV:** Türkiye TV (IPTV Nexus), Nexonic Türkiye ve Türkçe Kanallar (iptv-org) listeleri ayrı sekmelerde, tek kanalda birleştirilmiş yedek yayınlarla. Her yayın için sağlık durumu ve çözünürlük gösterilir, sürekli bozuk yayınlar elenir. Yayın akışında (EPG) şimdi/sonra bilgisi bulunur.
 - **Oynatıcı:** HLS (yerel hls.js, Safari'de yerel HLS) ve MP4/WebM. Film ve canlı yayın için ayrı arayüz.
   - **Kalite menüsü:** Otomatik, 360p … 1080p, 1440p (2K), 2160p (4K), 4320p (8K) seçenekleri yalnızca kaynakta gerçekten varsa listelenir. Kalite değişince konum korunur ve geçiş akıcıdır.
   - **Görüntü iyileştirme:** Keskinlik, gürültü azaltma, parlaklık, kontrast ve doygunluk ayarları; basılı tutarak orijinal görüntüyle karşılaştırma; GPU (WebGL) ile ekran çözünürlüğünde ölçekleme ve performans koruması.
   - **Diğer ayarlar:** Görüntü oranı, altyazı boyutu/arka planı/rengi, ses parçası, oynatma hızı, harici altyazı dosyası.
-  - **Hata yönetimi:** Takılma ve siyah ekran tespiti, hatalı (1 dakikadan kısa) kaynak tespiti, yedek yayına otomatik geçiş, anlaşılır hata mesajları ve hata günlüğü.
+  - **Hata yönetimi:** Takılma ve siyah ekran tespiti, medya hatası tespiti, yedek yayına otomatik geçiş, anlaşılır hata mesajları ve hata günlüğü.
 - **Ana sayfa:** Öne çıkanlar, trend filmler, popüler diziler, son eklenenler, Türk filmleri ve dizileri, Yeşilçam, türlere göre satırlar, belgeseller ve canlı TV. Bir içerik ana sayfada yalnızca bir kez görünür.
 - **Kullanıcı özellikleri:** Üyelik, çoklu profil, çocuk profili, izleme listesi, favoriler, izleme geçmişi, kaldığın yerden devam, arama, yönetim paneli (kaynak raporu ve hata günlüğü dahil).
-- **TMDB (isteğe bağlı):** Depo ayarlarında `TMDB_KEY` sırrı tanımlanırsa sunucu tarafı derleyici kamu malı filmlere Türkçe ad, özet, afiş, TMDB puanı ve oyuncu bilgisi ekler. Anahtar siteye ya da koda yazılmaz.
+- **TMDB (isteğe bağlı):** Depo ayarlarında `TMDB_KEY` sırrı tanımlanırsa GitHub Actions Sinema kataloğunu günceller. Anahtar siteye ya da koda yazılmaz.
 
 ## Sunucu tarafı katalog derleyici
 `.github/workflows/catalog.yml` 6 saatte bir (ve elle "Run workflow" ile) `tools/build_catalog.py` dosyasını çalıştırır. Derleyici sonuçları `data/` klasörüne yazar:
 
 | Dosya | İçerik |
 |---|---|
-| `data/live.json` | 3 M3U kaynağının birleşimi, sağlık durumu, yedek yayınlar |
+| `data/live.json` | M3U kaynaklarının birleşimi, sağlık durumu, yedek yayınlar |
 | `data/epg.json` | Önümüzdeki 30 saatin yayın akışı |
-| `data/vod.json` | Kamu malı / CC filmler ve diziler (+ varsa TMDB bilgisi) |
-| `data/media.json` | Açık lisanslı belgeseller |
+| `data/sinema.json` | TMDB film/dizi bilgileri, fragmanlar ve sağlayıcı referansları |
 | `data/youtube.json` | Resmî kanallardan doğrulanmış video listeleri |
 | `data/report.json` | Derleme raporu ve uyarılar (yönetim panelinde görünür) |
 
@@ -46,14 +45,10 @@ Resmî YouTube kaynakları `tools/youtube_sources.json` dosyasında tanımlıdı
 ## Kurulum
 1. Depoyu GitHub Pages ile yayınlayın: **Settings → Pages → Branch: `main` / root**.
 
-> Gömülü anahtarlar `js/keys.js` dosyasında kodlanmış biçimde durur; doluysa ziyaretçiler kurulum ekranını hiç görmez. Kurulum sayfası yalnızca yöneticilere açıktır.
-2. Siteyi açın, **Kurulum** sayfasına yönlendirileceksiniz.
-3. [themoviedb.org](https://www.themoviedb.org/signup) üzerinden ücretsiz hesap açın, **Ayarlar → API** bölümünden anahtar alın ve Kurulum sayfasına yapıştırın.
-4. (İsteğe bağlı) Gerçek IMDb puanları için [OMDb](https://www.omdbapi.com/apikey.aspx) anahtarı girin. Girilmezse puanlar "TMDB" etiketiyle gösterilir.
+2. Film, dizi, belgesel, Sinema ve canlı TV sayfalarını depodaki katalogla açın.
+3. Canlı TMDB keşfi için tarayıcıda kullanıma izin verilen kişisel kimlik bilgilerini yönetici menüsündeki **Kurulum** sayfasında tanımlayın. OMDb erişimi isteğe bağlıdır. Tarayıcıya verilen anahtarlar geliştirici araçlarından okunabilir.
 
-> 🔐 API anahtarları koda **yazılmaz**. Tarayıcıda (localStorage) ya da Firebase kullanılıyorsa yönetici panelinden Firestore'daki `config/site` belgesinde tutulur.
-
-Firebase bağlanmadan CATFLIX **Yerel mod**da çalışır: hesaplar, profiller ve listeler yalnızca o tarayıcıda saklanır, ilk açılan hesap o cihazda yönetici olur. Gerçek çok kullanıcılı kullanım için Firebase'i bağlayın.
+Firebase yapılandırılmadığında hesaplar, profiller ve listeler bu tarayıcıda saklanır. Yerel şifre değişikliği mevcut şifreyi gerektirir. İlk yerel hesap cihazda yönetici olur. Firebase yapılandırılmışken bulut bağlantısı kurulamazsa misafir kataloğuna ve yeniden bağlanma ekranına erişilir.
 
 ## Firebase kurulumu
 1. [Firebase Console](https://console.firebase.google.com) → yeni proje.
@@ -98,12 +93,12 @@ firebase/               Firestore ve Storage güvenlik kuralları
 ## Durum
 | Özellik | Durum |
 |---|---|
-| Kamu malı filmler/diziler, afiş ve bilgiler | ✅ Çalışıyor (test edildi) |
-| Canlı TV: 3 kaynak, sağlık durumu, yedek yayına geçiş | ✅ Çalışıyor (test edildi). Bazı kanallar yayıncı tarafından bölgesel olarak kısıtlı |
+| Arşiv VOD ve açık medya | Varsayılan yayın kataloğu dışında. Eski derleyici seçenekleri yalnızca kaynak hakları ayrı ayrı doğrulandıktan sonra kullanılabilir. |
+| Canlı TV: M3U kaynakları, sağlık durumu, yedek yayına geçiş | ✅ Çalışıyor (test edildi). Bazı kanallar yayıncı tarafından bölgesel olarak kısıtlı |
 | Kalite seçimi (HLS) | ✅ Test edildi: 1080p → 720p geçişinde konum korundu. 4K/8K yalnızca kaynakta varsa listelenir |
 | iPhone Safari | ⚠️ Safari'de HLS kalitesi iOS tarafından yönetilir. Keskinlik filtresi Safari'de yalnızca GPU modunda çalışır |
 | Görüntü iyileştirme | ✅ CSS/SVG ve WebGL. Yapay zekâ değildir; gerçek çözünürlüğü artırmaz |
-| Türk yapımları (YouTube) | ⚙️ Liste, GitHub Actions ilk kez çalıştığında oluşur. Bazı videoları hak sahibi başka sitelerde oynatmaya kapatabilir; bunlar otomatik atlanır |
+| Türk yapımları (YouTube) | ⚙️ Liste GitHub Actions ile güncellenir. Bazı videoları hak sahibi başka sitelerde oynatmaya kapatabilir; bunlar otomatik atlanır |
 | Kore dizileri, güncel yabancı diziler, Türkçe dublajlı Hollywood filmleri | ❌ Ücretsiz ve yasal bir kaynağı yok. Bu kategoriler boş gösterilmek yerine gizlenir |
 | TMDB keşif / vizyon takvimi | ⚙️ İsteğe bağlı; tarayıcıya TMDB anahtarı girilirse açılır |
 | Hesaplar | ✅ Firebase ile bulutta; Firebase yoksa yalnızca o tarayıcıda (Yerel mod) |
@@ -113,3 +108,24 @@ firebase/               Firestore ve Storage güvenlik kuralları
 - "Nerede izlenir" verileri JustWatch tarafından sağlanır.
 - Fragmanlar resmî YouTube oynatıcısıyla gösterilir.
 - HLS oynatma: [hls.js](https://github.com/video-dev/hls.js) (Apache-2.0), çalışma anında CDN'den yüklenir.
+
+
+## Hesap ve yayın geçişi
+
+- Yerel hesap kimlikleri, profil verileri ve şifre özeti biçimi korunur. Firebase kayıtları aynı Firebase projesinde kalır. Yerel profiller bulut hesabına otomatik kopyalanmaz.
+- Yayından önce Firestore yedeği alın. Firebase Console üzerinden eski genel yapılandırma belgelerinden yalnızca `tmdbKey` ve `omdbKey` alanlarını kaldırın. Diğer yapılandırma alanları böylece korunur. Kurallar, bu alanları hâlâ içeren belgelerin genel erişimini engeller.
+- Daha önce depoda veya genel Firestore belgesinde bulunan kimlik bilgilerini sağlayıcı panellerinden iptal edip yenileyin. Sinema derlemesinde kullanılan `TMDB_KEY` değerini GitHub Actions sırrına girin. Firebase web yapılandırmasına proje ve alan adı kısıtları Firebase/Google Cloud tarafında uygulanır.
+- PWA sürümünü oluşturmak için web kabuğundaki değişikliklerden sonra `python tools/build_shell_manifest.py` komutunu çalıştırın. Eski sekmeler kapanınca yeni sürüm devreye girer. Hesap verisi ve izleme geçmişi tarayıcı depolamasında tutulur.
+
+## Testler
+
+```
+node --test tests/*.test.mjs
+python tools/validate_catalog.py
+python tools/build_shell_manifest.py --check
+python -m pip install playwright==1.66.0
+python -m playwright install chromium
+python tests/browser_test.py
+```
+
+Tarayıcı testleri yerel katalogla ve dış servisler kapalıyken çalışır. Firebase kural testleri GitHub Actions üzerindeki Firestore Emulator işinde yürütülür.

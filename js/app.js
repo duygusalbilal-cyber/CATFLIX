@@ -13,7 +13,7 @@ const footer = $('#footer');
 const routes = [
   [/^\/?$/, 'home'],
   [/^\/filmler$/, 'library', () => ({ kind: 'films' })],
-  [/^\/diziler$/, 'library', () => ({ kind: 'films' })], // Diziler bölümü kaldırıldı; eski bağlantılar Filmler'e gider
+  [/^\/diziler$/, 'library', () => ({ kind: 'series' })],
   [/^\/belgesel$/, 'library', () => ({ kind: 'docs' })],
   [/^\/kesfet\/filmler$/, 'browse', () => ({ kind: 'movie' })],
   [/^\/kesfet\/diziler$/, 'browse', () => ({ kind: 'tv' })],
@@ -59,7 +59,9 @@ async function router() {
   let page = 'notfound', params = {};
   for (const [re, name, fn] of routes) {
     const m = path.match(re);
-    if (m) { page = name; params = fn ? fn(m) : {}; break; }
+    if (!m) continue;
+    try { params = fn ? fn(m) : {}; page = name; } catch { /* Geçersiz kodlanmış bağlantı */ }
+    break;
   }
   // Giriş yapılmış ama profil seçilmemişse "Kim izliyor?" ekranı
   if (store.user && !store.profile && !['profiles', 'auth', 'setup', 'account'].includes(page)) {
@@ -97,6 +99,7 @@ async function router() {
 const NAV = [
   ['#/', 'Ana Sayfa', /^\/?$/],
   ['#/filmler', 'Filmler', /^\/filmler|^\/f\//],
+  ['#/diziler', 'Diziler', /^\/diziler$/],
   ['#/ucretsiz', 'Türk Yapımları', /^\/ucretsiz|^\/yt/],
   ['#/cizgi-film', 'Çizgi Film', /^\/cizgi-film/],
   ['#/sinema', 'Sinema', /^\/sinema/],
@@ -109,7 +112,7 @@ const TABS = [
   ['#/', 'Ana Sayfa', 'home', /^\/?$/],
   ['#/filmler', 'Filmler', 'tv', /^\/filmler|^\/f\//],
   ['#/sinema', 'Sinema', 'film', /^\/sinema/],
-  ['#/ucretsiz', 'Türkçe', 'play', /^\/ucretsiz|^\/yt|^\/diziler|^\/belgesel/],
+  ['#/ucretsiz', 'Türkçe', 'play', /^\/ucretsiz|^\/yt/],
   ['#/cizgi-film', 'Çizgi', 'kid', /^\/cizgi-film/],
   ['#/canli-tv', 'Canlı TV', 'live', /^\/canli-tv/],
   ['#/listem', 'Listem', 'bookmark', /^\/listem/],
@@ -135,7 +138,7 @@ function renderChrome() {
   tabbar.style.gridTemplateColumns = `repeat(${tabbar.children.length}, 1fr)`;
   footer.innerHTML = `<div class="footer-grid">
       <div><span class="brand-word"><b>CAT</b><i>FLIX</i></span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>
-      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/ucretsiz">Türk Yapımları</a><a href="#/belgesel">Belgeseller</a>${keyless ? '' : '<a href="#/vizyon">Vizyon Takvimi</a>'}<a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a><a href="#" data-install>Uygulamayı yükle</a><a href="https://github.com/duygusalbilal-cyber/CATFLIX/releases/download/android/CATFLIX.apk">Android APK</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
+      <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/diziler">Diziler</a><a href="#/ucretsiz">Türk Yapımları</a><a href="#/belgesel">Belgeseller</a>${keyless ? '' : '<a href="#/vizyon">Vizyon Takvimi</a>'}<a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a><a href="#" data-install>Uygulamayı yükle</a><a href="https://github.com/duygusalbilal-cyber/CATFLIX/releases/download/android/CATFLIX.apk">Android APK</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
     </div>
     <div class="attrib"><img class="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" onerror="this.remove()"><span>Filmler ve belgeseller: yapımcıların ve hak sahiplerinin resmî YouTube kanalları; Türkçe dublaj yabancı filmler: Yabancı Sinema kanalının kendi yayınları. Canlı TV: yayıncıların ücretsiz yayınları (IPTV Nexus, Nexonic IPTV, iptv-org listeleri). CATFLIX video barındırmaz. Film bilgileri için TMDB API kullanılır; TMDB tarafından onaylanmamıştır.</span></div>
     <p style="margin-top:12px">© ${new Date().getFullYear()} CATFLIX · Tüm hakları saklıdır</p>`;
@@ -166,7 +169,7 @@ function bindChrome() {
   prof && (prof.onclick = () => {
     const others = store.profiles.filter((p) => p.id !== store.profile?.id);
     const dd = dropdown(prof, `
-      ${others.map((p) => `<button data-switch="${p.id}"><img class="avatar" style="width:28px;height:28px" src="${esc(avatarSrc(p.avatar))}" alt="">${esc(p.name)}${p.kids ? ' <span class="pill blue">Çocuk</span>' : ''}</button>`).join('')}
+      ${others.map((p) => `<button data-switch="${esc(p.id)}"><img class="avatar" style="width:28px;height:28px" src="${esc(avatarSrc(p.avatar))}" alt="">${esc(p.name)}${p.kids ? ' <span class="pill blue">Çocuk</span>' : ''}</button>`).join('')}
       <a href="#/profiller/yonet">${icon('users')} Profilleri Yönet</a>
       <hr>
       <a href="#/listem">${icon('bookmark')} Listem</a>
@@ -260,8 +263,8 @@ window.addEventListener('catflix:settings', () => { if (hasKey()) genres().catch
   try { await store.init(); } catch (e) { console.error(e); }
   if (store.backendError) toast(store.backendError, 'err');
   renderChrome();
-  if (hasKey()) await genres().catch(() => {});
-  await router();
+  if (hasKey()) genres().catch(() => {});
+  router();
   setTimeout(() => $('#splash').classList.add('out'), 250);
   setTimeout(() => $('#splash')?.remove(), 900);
   // Uygulama kapanırken profil verisini kaydet
@@ -281,6 +284,6 @@ import('./ui/tvcast.js').then((m) => m.initCast(topbar)).catch(() => {});
 import('./ui/install.js').then((m) => { m.autoSuggest(); window.__catflixInstall = m; }).catch(() => {});
 
 // Güncellemelerin tarayıcı önbelleğine takılmadan hemen görünmesi için
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 }

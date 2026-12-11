@@ -1,7 +1,7 @@
 // Yönetim Paneli — yalnızca yetkili yöneticiler (Firestore kurallarıyla da korunur)
 import { store, snap } from '../core/store.js';
 import { settings } from '../core/config.js';
-import { tmdb, norm, poster, details, genres, season as loadSeason, hasKey, validateKey } from '../core/tmdb.js';
+import { tmdb, norm, poster, details, genres, season as loadSeason, hasKey } from '../core/tmdb.js';
 import { ROWS, HOME_ORDER } from '../core/rows.js';
 import { hasStream } from '../core/catalog.js';
 import { esc, icon, html, openModal, toast, confirmDialog, debounce, uid, fmtDate, langName, year } from '../core/utils.js';
@@ -44,7 +44,7 @@ async function dashboard(el) {
     <a class="btn btn-outline btn-sm" href="#/admin/users">${icon('users')} Kullanıcıları yönet</a></div></div>
   <div class="info-card"><h3>${icon('info')} Sistem durumu</h3><dl class="kv">
     <dt>Veri arka ucu</dt><dd>${store.mode === 'firebase' ? '<span class="pill green">Firebase</span>' : '<span class="pill gold">Yerel mod</span>'}</dd>
-    <dt>TMDB</dt><dd>${hasKey() ? '<span class="pill green">Bağlı</span>' : '<span class="pill red">Anahtar yok</span>'} ${store.config.tmdbKey ? '(genel anahtar)' : settings.tmdbKey ? '(yalnızca bu tarayıcı)' : ''}</dd>
+    <dt>TMDB</dt><dd>${hasKey() ? '<span class="pill green">Bağlı</span>' : '<span class="pill red">Anahtar yok</span>'} </dd>
     <dt>IMDb (OMDb)</dt><dd>${settings.omdbKey ? '<span class="pill green">Bağlı</span>' : '<span class="pill">Kapalı</span>'}</dd>
   </dl></div>`;
   el.querySelector('[data-q="tmdb"]').onclick = () => pickTmdb((it) => editEntry(fromTmdb(it), () => location.hash = '#/admin/content'));
@@ -401,20 +401,7 @@ async function users(el) {
 
 // ---------------- API ayarları (genel) ----------------
 async function api(el) {
-  el.innerHTML = `<div class="info-card"><h3>${icon('key')} Genel API anahtarları</h3>
-    <p class="note" style="margin:0 0 12px">Buraya girilen anahtarlar ${store.mode === 'firebase' ? 'Firestore\'daki <span class="code">config/site</span> belgesinde saklanır ve tüm ziyaretçilerin tarayıcısında kullanılır' : 'bu tarayıcıda saklanır'}. GitHub koduna yazılmaz. TMDB anahtarları istemci tarafında kullanılmak üzere tasarlanmıştır; yine de anahtarınızı TMDB panelinden yenileyebilirsiniz.</p>
-    <div class="field"><label>TMDB API anahtarı / okuma jetonu</label><input class="input" type="password" data-t value="${esc(store.config.tmdbKey || '')}"></div>
-    <div class="field"><label>OMDb API anahtarı (IMDb puanları)</label><input class="input" type="password" data-o value="${esc(store.config.omdbKey || '')}"></div>
-    <button class="btn btn-red btn-sm" data-save>Kaydet</button></div>`;
-  el.querySelector('[data-save]').onclick = async (ev) => {
-    const t = el.querySelector('[data-t]').value.trim(), o = el.querySelector('[data-o]').value.trim();
-    ev.target.disabled = true;
-    try {
-      if (t && !(await validateKey(t))) throw new Error('TMDB anahtarı doğrulanamadı');
-      await store.saveConfig({ tmdbKey: t, omdbKey: o }); toast('Kaydedildi', 'ok');
-    } catch (er) { toast(er.message, 'err'); }
-    ev.target.disabled = false;
-  };
+  el.innerHTML = '<div class="info-card"><h3>API ayarları</h3><p>Sinema kataloğu için GitHub Actions deposunda <code>TMDB_KEY</code> sırrını tanımlayın.</p><a class="btn btn-outline" href="#/kurulum">Bu tarayıcının ayarları</a></div>';
 }
 
 // ---------------- Kaynak raporu ve hata günlüğü ----------------

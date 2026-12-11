@@ -115,7 +115,7 @@ export async function render(view, _p, query) {
 // Anahtarsız arama: izlenebilir kütüphanede (filmler, diziler, Türk yapımları, belgeseller, kanallar)
 async function localSearch(view, query) {
   const lib = await library();
-  const all = kidsFilter([...lib.films, ...lib.series, ...Object.values(lib.youtube).flatMap((c) => c.items), ...lib.medias]);
+  const all = kidsFilter([...lib.byKey.values()]);
   const chans = lib.live;
   view.innerHTML = `<div class="page">
     <div class="search-bar">${icon('search')}<input type="search" data-q placeholder="Film, dizi, belgesel veya kanal ara…" value="${esc(query.q || '')}" autocomplete="off" aria-label="Ara"></div>
