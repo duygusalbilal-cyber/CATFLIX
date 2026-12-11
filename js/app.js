@@ -132,7 +132,6 @@ function renderChrome() {
         : store.user ? '' : `<a class="btn btn-red btn-sm" href="#/giris">Giriş Yap</a>`}
     </div>`;
   tabbar.innerHTML = (kids ? TABS.filter(([h]) => h !== '#/canli-tv') : TABS).map(([h, t, ic]) => `<a href="${h}">${icon(ic)}<span>${t}</span></a>`).join('');
-  tabbar.style.gridTemplateColumns = `repeat(${tabbar.children.length}, 1fr)`;
   footer.innerHTML = `<div class="footer-grid">
       <div><span class="brand-word"><b>CAT</b><i>FLIX</i></span><p class="slogan">Sinemanın ve Dizilerin Yeni Adresi</p></div>
       <div class="footer-links"><a href="#/filmler">Filmler</a><a href="#/ucretsiz">Türk Yapımları</a><a href="#/belgesel">Belgeseller</a>${keyless ? '' : '<a href="#/vizyon">Vizyon Takvimi</a>'}<a href="#/canli-tv">Canlı TV</a><a href="#/hesap">Hesabım</a><a href="#" data-install>Uygulamayı yükle</a><a href="https://github.com/duygusalbilal-cyber/CATFLIX/releases/download/android/CATFLIX.apk">Android APK</a>${store.user?.isAdmin ? '<a href="#/admin">Yönetim Paneli</a><a href="#/kurulum">Kurulum</a>' : ''}</div>
