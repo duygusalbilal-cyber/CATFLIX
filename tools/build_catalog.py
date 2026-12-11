@@ -651,8 +651,15 @@ def add_curated_films(cfg, out):
     # Katalog taraması dışında tek tek doğrulanan yapımcı yüklemeleri.
     # Burada birleştirilen videolar normal oEmbed kontrolünden de geçer.
     for source in cfg['collections']:
-        collection = out.get(source['id'])
         curated = source.get('curated_films', [])
+        if source.get('curated_channel'):
+            out[source['id']] = {
+                'name': source['name'], 'channel': source['name'], 'followers': 0,
+                'url': source['curated_channel'], 'cat': source['cat'], 'kind': source['kind'],
+                'kids': source.get('kids', False), 'desc': source.get('desc', ''),
+                'subtitles': source.get('subtitles'), 'videos': [],
+            }
+        collection = out.get(source['id'])
         if not collection or not curated:
             continue
         ids = {film['id'] for film in curated}

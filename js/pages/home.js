@@ -62,6 +62,7 @@ export async function render(view) {
   }
 
   const W = { wide: true };
+  add('Türkçe Altyazılı Kısa Filmler', ytCat('altyazili'), { ...W, min: 1, more: '#/ucretsiz/altyazili' });
   add('En Çok İzlenen Filmler', films, { ...W, more: '#/filmler' });
   // Çizgi filmler üstte: Tom ve Jerry, Ben 10, Maşa… (tümü Çizgi Film sayfasında)
   add('Çizgi Filmler', ytCat('cocuk'), { ...W, more: '#/cizgi-film', tag: 'YENİ' });
