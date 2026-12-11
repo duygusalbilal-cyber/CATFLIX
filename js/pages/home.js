@@ -6,6 +6,8 @@ import { library, byGenre, kidsFilter, isKidsItem, GENRE_LABELS, STAR_ACTORS, by
 import { esc, icon, html } from '../core/utils.js';
 import { rowEl, rowFromKey, bindCards, titleHref, requireLogin, isKids, remember, emptyState, fmtDur } from '../ui/components.js';
 
+const DUBBED_ACTION_IDS = ['aIVnimWhxhU', 'yqvICLQkrUw', '_00T6JpQoMU'];
+
 // Eski sürümle uyumluluk (arama sayfası kullanıyor)
 export function catalogItems() {
   return Object.values(store.catalog).filter((e) => !e.hidden).map((e) => ({
@@ -42,10 +44,13 @@ export async function render(view) {
   const yt = lib.youtube;
   const ytCat = (cat) => interleaveMany(Object.values(yt).filter((c) => c.cat === cat).map((c) => c.items));
   const films = lib.films;
+  const dubbedAction = DUBBED_ACTION_IDS
+    .map((id) => lib.byKey.get('yt_' + id))
+    .filter((item) => item?.col === 'yabancisinema');
 
   // ---------- Banner ----------
   const heroItems = [...ytCat('yeni-turk').slice(0, 3), ...ytCat('yesilcam').slice(0, 2), ...ytCat('dublaj').slice(0, 1), ...ytCat('turk-film').slice(0, 1)]
-    .filter((x, i, a) => a.findIndex((y) => y.key === x.key) === i).filter((x) => !kids || isKidsItem(x)).slice(0, 6);
+    .filter((x, i, a) => !dubbedAction.includes(x) && a.findIndex((y) => y.key === x.key) === i).filter((x) => !kids || isKidsItem(x)).slice(0, 6);
   drawHero(hero, heroItems.length ? heroItems : films.slice(0, 1));
   heroItems.forEach((x) => used.add(x.key));
 
@@ -62,6 +67,7 @@ export async function render(view) {
   }
 
   const W = { wide: true };
+  add('Türkçe Dublaj Aksiyon', dubbedAction, { ...W, min: 1, more: '#/ucretsiz/dublaj', tag: 'DUBLAJ' });
   add('En Çok İzlenen Filmler', films, { ...W, more: '#/filmler' });
   // Çizgi filmler üstte: Tom ve Jerry, Ben 10, Maşa… (tümü Çizgi Film sayfasında)
   add('Çizgi Filmler', ytCat('cocuk'), { ...W, more: '#/cizgi-film', tag: 'YENİ' });

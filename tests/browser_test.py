@@ -33,6 +33,11 @@ def run(browser, base, root):
     desktop.route('**/*', lambda route: route.continue_() if urlsplit(route.request.url).netloc == urlsplit(base).netloc else route.abort())
     page.goto(base)
     page.wait_for_selector('#splash', state='detached')
+    dubbed = page.locator('.row').filter(has=page.get_by_role('heading', name='Türkçe Dublaj Aksiyon'))
+    for video_id in ['aIVnimWhxhU', 'yqvICLQkrUw', '_00T6JpQoMU']:
+        href = f'#/yt/yabancisinema/{video_id}'
+        expect(dubbed.locator(f'article[data-href="{href}"]')).to_have_count(1)
+        expect(page.locator(f'main article[data-href="{href}"]')).to_have_count(1)
     assert_page(page, '/filmler', 'Filmler')
     assert_page(page, '/diziler', 'Diziler')
     catalog = json.loads((root / 'data' / 'youtube.json').read_text(encoding='utf-8'))
