@@ -141,6 +141,7 @@ button { cursor: pointer; border: 0; background: none; }
 /* ---------- Hero / Billboard ---------- */
 .hero { position: relative; height: min(92vh, 860px); min-height: 520px; overflow: hidden; }
 .hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s var(--ease); }
+.hero-slide:not(.active) { pointer-events: none; }
 .hero-slide.active { opacity: 1; }
 .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; transform: scale(1.06); transition: transform 9s linear; }
 .hero-slide.active .hero-bg { transform: scale(1); }
@@ -769,6 +770,95 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; dis
   .footer { font-size: 12px; }
 }
 .up-mobile-date { display: none !important; }
+
+/* A wide frame keeps landscape artwork readable on portrait phones. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .lib-hero .hero-stage {
+    display: grid;
+    aspect-ratio: auto;
+    max-height: none;
+    isolation: isolate;
+    border: 1px solid var(--line-2);
+    border-radius: 16px;
+    background: #141316;
+    box-shadow: 0 12px 36px rgba(0,0,0,.48);
+  }
+  .lib-hero .hero-slide {
+    --hero-art: min(49vw, 220px);
+    position: relative;
+    grid-area: 1 / 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--hero-art);
+  }
+  .lib-hero .hero-slide .hero-bg {
+    display: block;
+    height: var(--hero-art);
+    object-position: center;
+    transform: none;
+  }
+  .lib-hero .hero-slide .hero-poster { display: none; }
+  .lib-hero .hero-slide::after {
+    inset: 0 0 auto;
+    height: var(--hero-art);
+    background: linear-gradient(0deg, #141316, transparent 42%);
+    pointer-events: none;
+  }
+  .lib-hero .hero-content {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    padding: 4px 14px 14px;
+  }
+  .lib-hero .hero-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: clamp(29px, 8.5vw, 45px);
+    margin-bottom: 6px;
+  }
+  .lib-hero .hero-meta { justify-content: flex-start; margin-bottom: 10px; font-size: 12px; }
+  .lib-hero .hero-kicker { margin-bottom: 6px; }
+  .lib-hero .hero-actions {
+    width: 100%;
+    margin-top: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
+    padding-top: 2px;
+  }
+  .lib-hero .hero-actions .btn { gap: 6px; }
+  .lib-hero .hero-actions .btn svg { width: 18px; height: 18px; }
+  .lib-hero .hero-actions .btn-round {
+    display: inline-grid;
+    width: 44px;
+    place-items: center;
+    border: 1px solid var(--line-2);
+  }
+  .lib-hero .hero-dots { margin-top: 4px; gap: 1px; }
+  .lib-hero .hero-dots button {
+    width: 25px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    background: none;
+    box-shadow: none;
+  }
+  .lib-hero .hero-dots button::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,.35);
+  }
+  .lib-hero .hero-dots button.active::after { width: 18px; background: var(--red-2); }
+  .lib-hero + .rows { margin-top: 6px; }
+  .lib-hero + .rows .row-track .card.wide { width: clamp(156px, 49vw, 220px); }
+  .lib-hero + .rows .row-more { font-size: 12px; }
+}
 
 /* Telefon yatay modu */
 @media (max-width: 1024px) and (orientation: landscape) and (max-height: 520px) {

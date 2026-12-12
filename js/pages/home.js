@@ -124,7 +124,7 @@ function drawHero(hero, slides) {
       ...(s.genres || []).slice(0, 2).map((g) => (GENRE_LABELS[g] ? `<span>${GENRE_LABELS[g]}</span>` : '')),
       isYt ? `<span class="pill gold">${esc(s.badge)}</span>` : s.license ? `<span class="pill">${/public|cc0|mark/i.test(s.license) ? 'Kamu malı' : 'Açık lisans'}</span>` : ''].join('');
     const playHref = s.type === 'vod' ? `#/oynat/vod/${encodeURIComponent(s.id)}` : titleHref(s);
-    return `<div class="hero-slide${i === 0 ? ' active' : ''}" data-i="${i}">
+    return `<div class="hero-slide${i === 0 ? ' active' : ''}" data-i="${i}" ${i ? 'inert' : ''}>
       <img class="hero-bg ${s.backdrop ? '' : 'soft'}" src="${esc(bg)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} referrerpolicy="no-referrer" ${isYt ? `onerror="this.onerror=null;this.src='${esc(s.backdrop)}'"` : ''}>
       <img class="hero-poster" src="${esc(isYt ? s.backdrop : s.posterHi || s.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">
       ${!isYt && !s.backdrop && s.poster ? `<img class="hero-side-poster" src="${esc(s.posterHi || s.poster)}" alt="" referrerpolicy="no-referrer">` : ''}
@@ -143,7 +143,10 @@ function drawHero(hero, slides) {
   dots.innerHTML = slides.length > 1 ? slides.map((_, i) => `<button class="${i === 0 ? 'active' : ''}" aria-label="Slayt ${i + 1}"></button>`).join('') : '';
   const go = (i) => {
     cur = (i + slides.length) % slides.length;
-    stage.querySelectorAll('.hero-slide').forEach((el, j) => el.classList.toggle('active', j === cur));
+    stage.querySelectorAll('.hero-slide').forEach((el, j) => {
+      el.classList.toggle('active', j === cur);
+      el.inert = j !== cur;
+    });
     dots.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === cur));
   };
   const auto = () => { clearInterval(timer); if (slides.length > 1) timer = setInterval(() => { if (!document.body.contains(hero)) return clearInterval(timer); go(cur + 1); }, 8000); };
