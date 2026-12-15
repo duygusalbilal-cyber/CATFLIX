@@ -1,3 +1,4 @@
+import { catBrand, catControls } from './catdeck.js';
 // CATFLIX çerçevesinde resmî YouTube oynatıcısı (hak sahibinin kanalından yayın)
 import { esc, icon, html, toast } from '../core/utils.js';
 import { loadYT, thumb } from '../core/yt.js';
@@ -16,7 +17,9 @@ export function openYouTube(opts) {
     <div class="yt-frame"><div data-yt></div></div>
     <div class="yt-top">
       <button class="pc icon-btn" data-close aria-label="Geri">${icon('back')}</button>
+      ${catBrand}
       <div class="p-title"><b data-t>${esc(opts.title || '')}</b><small>${esc(opts.channel || '')} · Resmî kanal</small></div>
+      <button class="pc icon-btn" data-mode aria-label="Oynatıcı kontrollerini değiştir" title="Oynatıcı kontrollerini değiştir">${icon('gear')}</button>
       ${queue.length > 1 ? `<button class="pc icon-btn" data-prev aria-label="Önceki">${icon('chevL')}</button><button class="pc icon-btn" data-next aria-label="Sonraki">${icon('chevR')}</button><button class="pc icon-btn" data-eps aria-label="Liste">${icon('episodes')}</button>` : ''}
     </div>
   </div>`);
@@ -55,6 +58,7 @@ export function openYouTube(opts) {
     if (st > 5) resumeNote(st);
   };
   const fmt = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), sec = x % 60; return (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + String(sec).padStart(2, '0'); };
+  const deck = opts.nativeControls ? null : catControls(root, () => ready ? player : null, fmt);
   const resumeNote = (st) => {
     root.querySelector('.yt-resume')?.remove();
     const n = html(`<div class="yt-resume" role="status"><span>${icon('clock')} Kaldığın yerden devam: <b>${fmt(st)}</b></span><button data-restart>Baştan başla</button></div>`);
@@ -98,14 +102,14 @@ export function openYouTube(opts) {
 
   loadYT().then((YT) => {
     if (closed) return;
-    const vars = { autoplay: withIntro ? 0 : 1, playsinline: 1, rel: 0, modestbranding: 1, hl: 'tr', cc_lang_pref: 'tr', iv_load_policy: 3, fs: 1, origin: location.origin };
+    const vars = { autoplay: withIntro ? 0 : 1, playsinline: 1, rel: 0, controls: opts.nativeControls ? 1 : 0, hl: 'tr', cc_lang_pref: 'tr', iv_load_policy: 3, fs: 1, origin: location.origin };
     if (opts.captionsOn) vars.cc_load_policy = 1;
     if (opts.startAt > 5) vars.start = Math.floor(opts.startAt);
-    if (opts.list) { vars.listType = 'playlist'; vars.list = opts.list; }
+    if (opts.list) { vars.listType = 'playlist'; vars.list = opts.list; if (opts.listIndex > 0) vars.index = opts.listIndex; }
     player = new YT.Player($('[data-yt]'), {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: opts.list ? undefined : cur, playerVars: vars,
       events: {
-        onReady: () => { ready = true; startIfReady(); if (opts.startAt > 5) setTimeout(() => resumeNote(opts.startAt), withIntro ? 4300 : 300); },
+        onReady: () => { ready = true; startIfReady(); if (!opts.switchingMode && opts.startAt > 5) setTimeout(() => resumeNote(opts.startAt), withIntro ? 4300 : 300); },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) { fails = 0; clearNotice(); }
           if (e.data === YT.PlayerState.ENDED) { report(); if (queue.length > 1) onEnded(); }
@@ -133,16 +137,29 @@ export function openYouTube(opts) {
   }).catch((e) => { toast(e.message, 'err'); });
   setTitle(cur);
 
-  const close = () => {
+  let replacement;
+  const close = (switching = false) => {
+    deck?.destroy();
     if (closed) return; closed = true;
     report(); clearInterval(timer); clearInterval(endTimer);
     try { player?.destroy?.(); } catch {}
     root.remove(); document.body.style.overflow = '';
     document.removeEventListener('keydown', onKey);
-    opts.onClose?.();
+    if (switching !== true) opts.onClose?.();
   };
-  const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key.toLowerCase() === 'n' && queue.length > 1) go(1); };
+  const onKey = (e) => { if (e.key === 'Escape') { if (!document.fullscreenElement) close(); return; }
+    if (e.target.closest?.('input,select,textarea,button') || e.ctrlKey || e.altKey || e.metaKey) return;
+    const action = { ' ':'play', arrowleft:'rewind', arrowright:'forward', m:'mute', f:'full' }[e.key.toLowerCase()];
+    if (action && deck) { e.preventDefault(); deck.command(action); return; }
+    if (e.key.toLowerCase() === 'n' && queue.length > 1) go(1); };
   document.addEventListener('keydown', onKey);
+  $('[data-mode]').onclick = () => {
+    const startAt = player?.getCurrentTime?.() ?? opts.startAt;
+    const playerIndex = player?.getPlaylistIndex?.() ?? 0;
+    close(true);
+    replacement = openYouTube({...opts, id:cur, startAt, intro:false, nativeControls:!opts.nativeControls,
+      listIndex: playerIndex, switchingMode:true});
+  };
   $('[data-close]').onclick = close;
   $('[data-next]')?.addEventListener('click', () => go(1));
   $('[data-prev]')?.addEventListener('click', () => go(-1));
@@ -154,5 +171,5 @@ export function openYouTube(opts) {
     menu.onclick = (ev) => { const b = ev.target.closest('[data-id]'); if (!b) return; report(); load(b.dataset.id); menu.remove(); menu = null; };
     menu.querySelector('.on')?.scrollIntoView({ block: 'center' });
   });
-  return { close };
+  return { close: () => replacement ? replacement.close() : close() };
 }

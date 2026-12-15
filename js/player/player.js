@@ -1,3 +1,4 @@
+import { catBrand } from './catdeck.js';
 // CATFLIX Oynatıcı — HLS (hls.js / Safari yerel HLS), MP4/WebM; film ve canlı TV için ayrı arayüz.
 // Kalite menüsü yalnızca kaynakta GERÇEKTEN bulunan çözünürlükleri gösterir.
 import { esc, icon, html, fmtTime, langName, toast, isMobile } from '../core/utils.js';
@@ -60,7 +61,8 @@ export function openPlayer(opts) {
     <div class="ui">
       <div class="p-top">
         <button class="pc icon-btn" data-close aria-label="Geri">${icon('back')}</button>
-        <div class="p-title"><b>${esc(title)}</b><small><span class="live-badge live-only"><span class="live-dot"></span> CANLI</span> <span data-sub>${esc(opts.subtitle || '')}</span></small></div>
+        ${catBrand}
+      <div class="p-title"><b>${esc(title)}</b><small><span class="live-badge live-only"><span class="live-dot"></span> CANLI</span> <span data-sub>${esc(opts.subtitle || '')}</span></small></div>
         <span class="p-qbadge hidden" data-qbadge title="Şu anki görüntü kalitesi"></span>
         <button class="pc icon-btn" data-gear2 aria-label="Ayarlar">${icon('gear')}</button>
       </div>

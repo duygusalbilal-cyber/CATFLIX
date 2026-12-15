@@ -1211,3 +1211,50 @@ body.tv-connected .cast-btn svg { filter: drop-shadow(0 0 6px rgba(225,6,0,.7));
 .tvc-mini-pp { border: 0; width: 42px; height: 42px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; cursor: pointer; }
 .tvc-mini-pp svg { width: 22px; height: 22px; }
 .tvc-mini i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--red); }
+
+/* CATFLIX • taçlı kedi oynatıcısı */
+.player .cat-brand { display:inline-flex; align-items:center; gap:10px; color:white; flex:none; font:900 17px/1 Arial,sans-serif; letter-spacing:1.2px; padding-right:16px; border-right:1px solid #ffffff26 }
+.cat-brand strong span { color:#ff3737 }
+.cat-face { position:relative; width:40px; aspect-ratio:1; border-radius:50%; box-shadow:0 0 0 1px #ff38287a,0 0 22px #e106003d }
+.cat-face img { width:100%; height:100%; display:block; object-fit:cover; border-radius:50% }
+.cat-face:after { content:''; position:absolute; left:50%; top:40%; width:5px; height:3px; border-radius:100%; background:#fff8dc; box-shadow:0 0 5px 2px red,0 0 12px 4px #ff2100; transform:translate(-50%,-50%) rotate(20deg); animation:catEye 3.6s ease-in-out infinite }
+@keyframes catEye {0%,65%,100%{opacity:.1} 78%{opacity:1} }
+.player .yt-top { background:linear-gradient(110deg,#270608,#0e0b0c 38%,#100c0e); gap:14px }
+.player .yt-frame { min-height:200px }
+.cat-deck { flex:none; padding:6px max(22px,var(--safe-r)) calc(9px + var(--safe-b)) max(22px,var(--safe-l)); background:linear-gradient(165deg,#200608,#0c090b 47%,#130d0d); border-top:1px solid #ffffff0c }
+.cat-keys { display:flex; align-items:center; gap:10px }
+.cat-keys button,.cat-keys select { flex:none; display:grid; place-items:center; width:40px; height:40px; padding:0; border:0; color:white; background:transparent; border-radius:50%; cursor:pointer }
+.cat-keys svg { width:24px; height:24px }
+.cat-keys button:hover,.cat-keys select { background:#ffffff14 }
+.cat-keys select { display:block; width:72px; border-radius:12px; height:32px; font-size:14px; text-align:center }
+.cat-keys option { background:#161114 }
+.cat-keys select[hidden] { display:none }
+.cat-keys [data-cat=play],.player .p-center .big { background:linear-gradient(140deg,#ff4234,#b3000a); color:white; box-shadow:0 0 18px #f312183d }
+.cat-space {flex:1}
+.cat-keys output {font:500 14px/1.2 system-ui; font-variant-numeric:tabular-nums; color:#eee; white-space:nowrap}
+.player .cat-volume {width:92px; accent-color:#ff3325}
+.player .cat-progress { display:block; width:100%; height:22px; margin:0; appearance:none; background:transparent; cursor:pointer }
+.cat-progress::-webkit-slider-runnable-track { height:5px; border-radius:9px; background:linear-gradient(90deg,#cc0419,#ff5836 var(--elapsed,0%),#ffffff30 var(--elapsed,0%)) }
+.cat-progress::-webkit-slider-thumb { appearance:none; margin-top:-8px; width:21px; height:21px; background:#160407 url(../assets/intro-cat.jpg) center/cover; border:1px solid #ff7155; border-radius:50%; box-shadow:0 0 9px #f00000 }
+.cat-progress::-moz-range-thumb {width:19px;height:19px;background:url(../assets/intro-cat.jpg) center/cover;border-radius:50%;border:1px solid red}
+.cat-progress::-moz-range-progress {background:#fa3127;height:5px}
+.cat-progress::-moz-range-track {background:#ffffff30;height:5px}
+.player .p-seek .cur {background:linear-gradient(90deg,#be0010,#ff5024)}
+.player .p-seek .knob {background:#180003 url(../assets/intro-cat.jpg) center/cover;box-shadow:0 0 0 1px #ff5236,0 0 10px red}
+.player.cat-wide .yt-top {display:none}
+@media(max-width:760px),(max-height:480px){
+ .player .cat-brand {padding:0;border:none}
+ .cat-brand strong,.cat-volume {display:none}
+ .cat-face {width:31px}
+ .player .yt-top {gap:3px;padding:calc(4px + var(--safe-t)) 6px 4px}
+ .yt-top .p-title small {display:none}
+ .yt-top .icon-btn {width:33px;height:34px}
+ .cat-deck {padding:0 9px calc(4px + var(--safe-b))}
+ .cat-keys {gap:2px}
+ .cat-keys button {width:34px;height:34px}
+ .cat-keys output {font-size:11px}
+ .cat-keys select {width:52px;font-size:12px}
+}
+@media(max-width:375px){.cat-keys [data-cat=forward],.cat-keys [data-cat=rewind]{display:none}}
+@media(max-height:315px){.yt-player .yt-frame{min-height:0}}
+@media(prefers-reduced-motion:reduce){.cat-face:after{animation:none}}
