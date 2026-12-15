@@ -18,7 +18,6 @@ export function openYouTube(opts) {
       <button class="pc icon-btn" data-close aria-label="Geri">${icon('back')}</button>
       <div class="p-title"><b data-t>${esc(opts.title || '')}</b><small>${esc(opts.channel || '')} · Resmî kanal</small></div>
       ${queue.length > 1 ? `<button class="pc icon-btn" data-prev aria-label="Önceki">${icon('chevL')}</button><button class="pc icon-btn" data-next aria-label="Sonraki">${icon('chevR')}</button><button class="pc icon-btn" data-eps aria-label="Liste">${icon('episodes')}</button>` : ''}
-      <span class="pill desk-only" title="YouTube kaliteyi kendi oynatıcısında yönetir">Kalite: YouTube ⚙</span>
     </div>
   </div>`);
   document.body.appendChild(root);
@@ -34,8 +33,8 @@ export function openYouTube(opts) {
     clearNotice();
     root.querySelector('.yt-blocked')?.remove();
     const v = html(`<div class="yt-blocked"><div><div class="yt-b-ico">${icon('warn')}</div><h3>${esc(msg)}</h3>
-      <p>Bu yapımı CATFLIX içinde oynatamıyoruz. İstersen hak sahibinin YouTube kanalında açabilirsin.</p>
-      <div class="yt-b-act"><a class="btn btn-primary" href="https://www.youtube.com/watch?v=${encodeURIComponent(cur)}" target="_blank" rel="noopener">YouTube'da aç</a>
+      <p>Bu yapımı CATFLIX içinde oynatamıyoruz. İstersen hak sahibinin resmî kanalında açabilirsin.</p>
+      <div class="yt-b-act"><a class="btn btn-primary" href="https://www.youtube.com/watch?v=${encodeURIComponent(cur)}" target="_blank" rel="noopener">Resmî kanalda aç ↗</a>
       <button class="btn btn-ghost" data-back>Geri dön</button></div></div></div>`);
     root.appendChild(v);
     v.querySelector('[data-back]').onclick = close;
@@ -126,7 +125,7 @@ export function openYouTube(opts) {
             setTimeout(() => { if (closed || !next) return; load(next.id); }, 900);
             return;
           }
-          blockedView(e.data === 100 ? 'Video kaldırılmış veya gizli.' : blocked ? 'Hak sahibi bu videonun yalnızca YouTube\'da izlenmesine izin veriyor.' : 'Video oynatılamadı.');
+          blockedView(e.data === 100 ? 'Video kaldırılmış veya gizli.' : blocked ? 'Hak sahibi bu videonun yalnızca kendi kanalında izlenmesine izin veriyor.' : 'Video oynatılamadı.');
         },
       },
     });
