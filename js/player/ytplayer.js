@@ -27,6 +27,79 @@ export function openYouTube(opts) {
   document.body.style.overflow = 'hidden';
   let player, timer, menu, closed = false, fails = 0, noticeEl;
   const $ = (s) => root.querySelector(s);
+
+// CATFLIX_V41_VISION
+
+const visionModes = {
+    original: ['Orijinal', 'none'],
+    cinema: ['Sinema', 'brightness(1.03) contrast(1.12) saturate(1.08)'],
+    vivid: ['Canli Renkler', 'brightness(1.05) contrast(1.10) saturate(1.30)'],
+    natural: ['Dogal HD', 'brightness(1.02) contrast(1.06) saturate(1.03)'],
+    night: ['Gece Modu', 'brightness(0.78) contrast(1.02) saturate(0.90)'],
+    bright: ['Parlak', 'brightness(1.20) contrast(1.05) saturate(1.08)'],
+    classic: ['Klasik Sinema', 'sepia(0.12) contrast(1.10) saturate(0.85)']
+};
+
+const visionKey = 'catflix.youtube.vision';
+
+const visionSelect = document.createElement('select');
+
+visionSelect.title = 'Cinema Vision V41';
+visionSelect.setAttribute('aria-label', 'Goruntu modu');
+
+visionSelect.style.cssText = `
+    background:#161616;
+    color:#ffffff;
+    border:1px solid #ad2028;
+    border-radius:8px;
+    padding:8px;
+    max-width:140px;
+    font-size:12px;
+    cursor:pointer;
+`;
+
+Object.entries(visionModes).forEach(([key, mode]) => {
+    visionSelect.add(new Option(mode[0], key));
+});
+
+let visionSaved = 'original';
+
+try {
+    visionSaved = localStorage.getItem(visionKey) || 'original';
+} catch {}
+
+visionSelect.value = Object.hasOwn(visionModes, visionSaved)
+    ? visionSaved : 'original';
+
+const applyVision = () => {
+    const mode = visionModes[visionSelect.value]
+        || visionModes.original;
+
+    const frame = root.querySelector('.yt-frame');
+
+    if (frame) {
+        frame.style.filter = mode[1];
+    }
+
+    try {
+        localStorage.setItem(visionKey, visionSelect.value);
+    } catch {}
+};
+
+visionSelect.addEventListener('change', applyVision);
+visionSelect.addEventListener('click', e => e.stopPropagation());
+visionSelect.addEventListener('keydown', e => e.stopPropagation());
+
+const modeButton = root.querySelector('[data-mode]');
+
+if (modeButton) {
+    modeButton.before(visionSelect);
+}
+
+applyVision();
+
+// CATFLIX_V41_VISION_END
+
   const clearNotice = () => { noticeEl?.remove(); noticeEl = null; };
   const notice = (msg) => {
     if (!noticeEl) { noticeEl = html('<div class="yt-notice" role="status"></div>'); root.appendChild(noticeEl); }
