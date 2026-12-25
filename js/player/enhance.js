@@ -1,3 +1,4 @@
+// CATFLIX_4K_V1
 // CATFLIX görüntü iyileştirme
 // Yöntemler (yapay zekâ DEĞİLDİR, gerçek çözünürlük artmaz):
 //  • CSS filtreleri: parlaklık, kontrast, doygunluk — tüm tarayıcılarda
@@ -53,12 +54,39 @@ export class Enhancer {
     const gl = c.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: false }) || c.getContext('experimental-webgl');
     if (!gl) return;
     const vs = `attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)/2.,1.-(p.y+1.)/2.);gl_Position=vec4(p,0.,1.);}`;
-    const fs = `precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 px;uniform float sharp,bright,con,sat;
-      void main(){vec3 c=texture2D(t,uv).rgb;
+    const fs = `precision highp float;varying vec2 uv;uniform sampler2D t;uniform vec2 px;uniform float sharp,bright,con,sat;
+      float cubic(float x){
+    x=abs(x);
+    if(x<=1.0)
+        return 1.5*x*x*x-2.5*x*x+1.0;
+    if(x<2.0)
+        return -0.5*x*x*x+2.5*x*x-4.0*x+2.0;
+    return 0.0;
+}
+vec3 bicubic(vec2 coord){
+    vec2 pos=coord/px-0.5;
+    vec2 base=floor(pos);
+    vec2 f=fract(pos);
+    vec3 sum=vec3(0.0);
+    float total=0.0;
+    for(int y=-1;y<=2;y++){
+        for(int x=-1;x<=2;x++){
+            vec2 offset=vec2(float(x),float(y));
+            float weight=cubic(offset.x-f.x)
+                        *cubic(offset.y-f.y);
+            sum+=texture2D(
+                t,(base+offset+0.5)*px
+            ).rgb*weight;
+            total+=weight;
+        }
+    }
+    return clamp(sum/max(total,0.0001),0.0,1.0);
+}
+void main(){vec3 c=bicubic(uv);
       vec3 n=texture2D(t,uv+vec2(0.,-px.y)).rgb+texture2D(t,uv+vec2(0.,px.y)).rgb+texture2D(t,uv+vec2(-px.x,0.)).rgb+texture2D(t,uv+vec2(px.x,0.)).rgb;
       vec3 o=c+(c*4.-n)*sharp;o=o*bright;o=(o-.5)*con+.5;float l=dot(o,vec3(.299,.587,.114));o=mix(vec3(l),o,sat);gl_FragColor=vec4(clamp(o,0.,1.),1.);}`;
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl.getExtension("WEBGL_lose_context")?.loseContext(); this.fail("GPU shader desteklenmiyor."); return; } gl.useProgram(pr);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -85,8 +113,18 @@ export class Enhancer {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const r = this.host.getBoundingClientRect();
         const scale = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);
-        const w = Math.round(v.videoWidth * scale * dpr), h = Math.round(v.videoHeight * scale * dpr);
-        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = `${w / dpr}px`; c.style.height = `${h / dpr}px`; gl.viewport(0, 0, w, h); }
+        const limit = Math.min(
+    gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)
+);
+const target = Math.min(
+    3840 / v.videoWidth,
+    2160 / v.videoHeight,
+    limit / Math.max(v.videoWidth, v.videoHeight)
+);
+const w = Math.max(1, Math.round(v.videoWidth * target));
+const h = Math.max(1, Math.round(v.videoHeight * target));
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = `${v.videoWidth * scale}px`; c.style.height = `${v.videoHeight * scale}px`; gl.viewport(0, 0, w, h); }
         gl.uniform2f(u.px, 1 / v.videoWidth, 1 / v.videoHeight);
         try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); }
         catch (e) { this.fail('Bu yayın kaynağı GPU ile işlemeye izin vermiyor (CORS). Standart iyileştirme kullanılıyor.'); return; }

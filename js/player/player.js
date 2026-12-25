@@ -350,6 +350,7 @@ export function openPlayer(opts) {
       const lv = levels();
       if (lv.length) {
         items.push(`<button data-q="-1" class="${manualLevel === null ? 'on' : ''}"><span>Otomatik <small class="mnote">bağlantı hızına göre</small></span></button>`);
+        items.push(`<button data-q="${lv[0].i}"><span>MAX QUALITY</span><small class="mnote">${qualityLabel(lv[0].h)}</small></button>`);
         lv.forEach((l) => items.push(`<button data-q="${l.i}" class="${manualLevel === l.i ? 'on' : ''}"><span>${qualityLabel(l.h)} ${l.h >= 2160 ? '<span class="pill gold qp">UHD</span>' : l.h >= 720 ? '<span class="pill qp">HD</span>' : ''}</span><small class="mnote">${(l.br / 1e6).toFixed(1)} Mb/sn</small></button>`));
         items.push(`<p class="mnote" style="padding:6px 12px">Yalnızca bu yayında gerçekten bulunan çözünürlükler listelenir.${lv[0].h < 2160 ? ' Bu kaynakta 4K/8K akışı yok.' : ''}</p>`);
       } else {
@@ -360,7 +361,7 @@ export function openPlayer(opts) {
       items.push(`<label class="m-switch"><span>Görüntü iyileştirme</span><input type="checkbox" data-e="on" ${s.on ? 'checked' : ''}></label>`,
         slider('sharp', 'Keskinlik', s.sharp, 0, 100, !SVG_OK && !s.gpu), slider('denoise', 'Gürültü azaltma', s.denoise, 0, 100, !SVG_OK || s.gpu),
         slider('bright', 'Parlaklık', s.bright, 60, 140), slider('contrast', 'Kontrast', s.contrast, 60, 150), slider('sat', 'Renk doygunluğu', s.sat, 0, 200),
-        GL_OK ? `<label class="m-switch"><span>GPU ile akıllı ölçekleme <small class="mnote">WebGL: ekran çözünürlüğünde keskinleştirme</small></span><input type="checkbox" data-e="gpu" ${s.gpu ? 'checked' : ''}></label>` : '',
+        GL_OK ? `<label class="m-switch"><span>GPU 4K Ultra HD Upscale <small class="mnote">WebGL: Bicubic / 2160p hedefi</small></span><input type="checkbox" data-e="gpu" ${s.gpu ? 'checked' : ''}></label>` : '',
         `<button data-e-reset><span>Varsayılana döndür</span></button>`,
         `<p class="mnote" style="padding:6px 12px">Bu özellik yapay zekâ değildir ve gerçek çözünürlüğü artırmaz; görüntüyü filtrelerle iyileştirir. Karşılaştırmak için ekrandaki "Basılı tut" düğmesini kullan.${!SVG_OK ? ' Bu tarayıcıda keskinlik yalnızca GPU modunda çalışır.' : ''}</p>`);
     } else if (page === 'aspect') {
