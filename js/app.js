@@ -35,6 +35,7 @@ const routes = [
   [/^\/kisi\/(\d+)$/, 'person', (m) => ({ id: m[1] })],
   [/^\/izle\/(movie|tv|custom)\/([\w-]+)(?:\/(\d+)\/(\d+))?$/, 'watch', (m) => ({ type: m[1], id: m[2], season: m[3] && +m[3], episode: m[4] && +m[4] })],
   [/^\/izle\/yerel$/, 'watch', () => ({ type: 'local' })],
+  [/^\/oda\/([\w]{4,12})$/, 'oda', (m) => ({ code: m[1] })],
   [/^\/giris$/, 'auth', () => ({ mode: 'login' })],
   [/^\/kayit$/, 'auth', () => ({ mode: 'register' })],
   [/^\/sifre$/, 'auth', () => ({ mode: 'reset' })],

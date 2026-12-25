@@ -96,7 +96,7 @@
    */
   function connect(opts) {
     var base = PREFIX + opts.code + '/', seen = {}, seenList = [];
-    var mine = opts.role === 'tv' ? 'cmd' : 'st';
+    var mine = opts.role === 'tv' ? 'cmd' : opts.role === 'party' ? 'oda' : 'st';
     var will = opts.role === 'tv' ? { topic: base + 'st', payload: JSON.stringify({ online: false, mid: 'will' }) } : null;
     var conns = [], list = brokers();
     var cfg = {
@@ -111,7 +111,7 @@
     for (var i = 0; i < list.length; i++) conns.push(new Conn(list[i], cfg));
     var api = {
       send: function (kind, obj, retain) {
-        obj = obj || {}; obj.mid = rid(); obj.at = Date.now();
+        obj = obj || {}; obj.mid = rid(); obj.at = Date.now(); seen[obj.mid] = 1; seenList.push(obj.mid); if (seenList.length > 300) delete seen[seenList.shift()];
         var text = JSON.stringify(obj);
         for (var i = 0; i < conns.length; i++) conns[i].publish(base + kind, text, retain);
       },

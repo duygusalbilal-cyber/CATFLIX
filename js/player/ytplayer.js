@@ -3,6 +3,7 @@ import { catBrand, catControls } from './catdeck.js';
 import { esc, icon, html, toast } from '../core/utils.js';
 import { loadYT, thumb } from '../core/yt.js';
 import { playIntro, introPrefs } from '../ui/intro.js';
+import { attachExtras, sleepAtEnd } from './party.js';
 
 /**
  * openYouTube({ id, list, title, channel, startAt, queue:[{id,title}], onProgress(t,d), onChange(id), onClose })
@@ -185,7 +186,7 @@ applyVision();
         onReady: () => { ready = true; startIfReady(); if (!opts.switchingMode && opts.startAt > 5) setTimeout(() => resumeNote(opts.startAt), withIntro ? 4300 : 300); },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) { fails = 0; clearNotice(); }
-          if (e.data === YT.PlayerState.ENDED) { report(); if (queue.length > 1) onEnded(); }
+          if (e.data === YT.PlayerState.ENDED) { report(); if (!sleepAtEnd() && queue.length > 1) onEnded(); }
           if (e.data === YT.PlayerState.PAUSED) report();
           if (opts.list && e.data === YT.PlayerState.PLAYING) { const vid = player.getVideoData?.()?.video_id; if (vid && vid !== cur) { cur = vid; opts.onChange?.(vid); const t = player.getVideoData()?.title; if (t) $('[data-t]').textContent = t; } }
         },
@@ -211,9 +212,13 @@ applyVision();
   setTitle(cur);
 
   let replacement;
+  const yst = () => { try { return player.getPlayerState(); } catch { return -1; } };
+  const offExtras = attachExtras({ root, before: $('[data-mode]'), media: () => ({ yt: cur, title: $('[data-t]').textContent || opts.title || '', sub: opts.channel || '' }),
+    time: () => { try { return player.getCurrentTime() || 0; } catch { return 0; } }, paused: () => ![1, 3].includes(yst()), live: () => false,
+    play: () => { try { player.playVideo(); } catch {} }, pause: () => { try { player.pauseVideo(); } catch {} }, seek: (t) => { try { player.seekTo(t, true); } catch {} }, volume: (x) => { try { player.setVolume(x * 100); } catch {} }, close: () => close() });
   const close = (switching = false) => {
     deck?.destroy();
-    if (closed) return; closed = true;
+    if (closed) return; closed = true; offExtras();
     report(); clearInterval(timer); clearInterval(endTimer);
     try { player?.destroy?.(); } catch {}
     root.remove(); document.body.style.overflow = '';

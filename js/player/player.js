@@ -48,6 +48,7 @@ const SUB_STYLE = 'catflix.subStyle';
  *   onProgress(t,d), onClose(), onBadSource(reason), epg: () => ({now, next})
  * })
  */
+import { attachExtras, sleepAtEnd } from './party.js';
 export function openPlayer(opts) {
   // TV'ye bağlıysa internet yayınları TV'de açılır (yerel dosyalar telefonda oynar)
   if (!opts.noCast && window.__catflixCast?.active()) { const r = window.__catflixCast.hls(opts); if (r) return r; }
@@ -493,7 +494,7 @@ export function openPlayer(opts) {
     if (Date.now() - lastReport > 5000) { lastReport = Date.now(); report(); }
     if (opts.onNext && !live && !nextBox && v.duration && isFinite(v.duration) && v.duration - v.currentTime < 20 && v.duration > 120 && prefs.autoplayNext !== false) showNext();
   });
-  v.addEventListener('ended', () => { report(); if (opts.onNext && prefs.autoplayNext !== false) opts.onNext(); });
+  v.addEventListener('ended', () => { report(); if (sleepAtEnd()) return; if (opts.onNext && prefs.autoplayNext !== false) opts.onNext(); });
   function showNext() {
     nextBox = html(`<div class="p-next"><small style="color:var(--text-3)">Sıradaki</small><b>${esc(opts.nextLabel || 'Sonraki bölüm')}</b><div class="bar"><i></i></div><div class="filters" style="margin:0"><button class="btn btn-primary btn-sm" data-go>${icon('play')} Şimdi oynat</button><button class="btn btn-outline btn-sm" data-cancel>İptal</button></div></div>`);
     root.querySelector('.ui').appendChild(nextBox);
@@ -508,7 +509,7 @@ export function openPlayer(opts) {
 
   function close() {
     if (destroyed) return;
-    destroyed = true;
+    destroyed = true; offExtras();
     report(); clearTimers(); clearInterval(nextT); clearInterval(epgT); clearTimeout(idleT);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('fullscreenchange', fsUI);
@@ -523,6 +524,8 @@ export function openPlayer(opts) {
     opts.onClose?.();
   }
 
+  const offExtras = attachExtras({ root, before: $('[data-gear2]'), media: () => { const s = sources[srcIdx] || {}, local = !/^https:/.test(s.url || ''); return { title, sub: opts.subtitle || '', live, ...(local ? { local: true } : { url: s.url, format: s.format }) }; },
+    time: () => v.currentTime, paused: () => v.paused, live: () => live, play: () => v.play().catch(() => {}), pause: () => v.pause(), seek: (t) => { v.currentTime = t; }, volume: (x) => { v.volume = x; }, close });
   volUI(); setPP();
   addExternalSubs().then(load);
   root.focus();

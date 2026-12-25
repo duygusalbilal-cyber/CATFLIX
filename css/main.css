@@ -1258,3 +1258,14 @@ body.tv-connected .cast-btn svg { filter: drop-shadow(0 0 6px rgba(225,6,0,.7));
 @media(max-width:375px){.cat-keys [data-cat=forward],.cat-keys [data-cat=rewind]{display:none}}
 @media(max-height:315px){.yt-player .yt-frame{min-height:0}}
 @media(prefers-reduced-motion:reduce){.cat-face:after{animation:none}}
+
+/* ---------- Birlikte izle, uyku ---------- */
+.oda-i{position:relative}.oda-i svg{width:22px;height:22px}.oda-i.on{color:var(--red,#e10600)}.oda-i i{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--red,#e10600)}.oda-i i[hidden]{display:none}
+.player .oda-panel{z-index:30;right:max(12px,var(--safe-r));left:auto;top:calc(70px + var(--safe-t));bottom:auto;width:min(350px,calc(100vw - 24px));max-height:calc(100dvh - 100px);padding:14px;user-select:text;-webkit-user-select:text}
+.oda-panel h4{margin:0 0 6px;padding:0}.oda-s{color:var(--text-2);font-size:14px;margin:0 0 12px}.oda-panel form{display:flex;gap:8px;margin-top:10px}.oda-panel form .input{flex:1;min-width:0;font-size:16px;margin:0}.oda-panel form .btn{flex:none}
+.oda-b{display:flex;flex-wrap:wrap;gap:8px}.oda-panel .oda-b button{width:auto;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.09);font-size:14px}.oda-panel .oda-b .on{background:var(--red,#e10600)}
+.oda-c{max-height:30vh;overflow:auto;margin-top:12px;border-top:1px solid var(--line-2);padding-top:10px}.oda-c p{margin:0 0 8px;font-size:15px;overflow-wrap:anywhere}
+.oda-not{position:absolute;z-index:25;left:max(16px,var(--safe-l));bottom:calc(130px + var(--safe-b));max-width:min(420px,calc(100vw - 32px));background:rgba(12,12,15,.9);border-radius:12px;padding:10px 14px;font-size:14.5px;overflow-wrap:anywhere}body>.oda-not{position:fixed}
+.uyku-ek{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.94);display:grid;place-items:center;text-align:center}.uyku-ek b{font-size:28px}
+.player .oda-panel form .btn{width:auto;padding:0 16px}.player .oda-panel form .input{width:0}
+@media (max-width:600px){.p-top .cat-brand,.yt-top .cat-brand{display:none}.p-top,.yt-top{gap:4px}.p-top .p-title b,.yt-top .p-title b{font-size:16px}}
