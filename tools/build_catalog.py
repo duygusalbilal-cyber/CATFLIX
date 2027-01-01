@@ -641,7 +641,14 @@ def build_youtube():
         REPORT['sources'][f"yt:{col['id']}"] = len(vids)
         log(f"{col['name']}: {len(vids)} video ({uploader}, {followers} abone)")
     add_curated_videos(cfg, out)
-    drop_unembeddable(out)
+    # Preserve previous collections and older videos outside the latest scan window.
+    for cid, previous in prev.items():
+        if cid not in out:
+            out[cid] = previous
+            continue
+        known = {v['id'] for v in out[cid]['videos']}
+        out[cid]['videos'].extend(v for v in previous['videos'] if v['id'] not in known)
+    drop_unembeddable(out, previous_ids={v['id'] for c in prev.values() for v in c['videos']})
     curate_series(cfg, out)
     curated_ids = {film['id'] for col in cfg['collections'] for film in col.get('curated_films', [])}
     dedupe_films(out, curated_ids)
@@ -749,13 +756,13 @@ def embed_status(vid):
     return 'unknown'  # ağ hatası: video tutulur, oynatıcı yine kontrol eder
 
 
-def drop_unembeddable(out):
+def drop_unembeddable(out, previous_ids=()):
     vids = [v['id'] for c in out.values() for v in c['videos']]
     with ThreadPoolExecutor(16) as ex:
         st = dict(zip(vids, ex.map(embed_status, vids)))
     for c in out.values():
         before = len(c['videos'])
-        c['videos'] = [v for v in c['videos'] if st.get(v['id']) not in ('blocked', 'gone')]
+        c['videos'] = [v for v in c['videos'] if st.get(v['id']) == 'ok' or (st.get(v['id']) == 'unknown' and v['id'] in previous_ids)]
         if len(c['videos']) < before:
             warn(f"{c['name']}: başka sitede oynatılamayan {before - len(c['videos'])} video çıkarıldı")
     REPORT['sources']['yt_embed_engelli'] = sum(1 for x in st.values() if x == 'blocked')
